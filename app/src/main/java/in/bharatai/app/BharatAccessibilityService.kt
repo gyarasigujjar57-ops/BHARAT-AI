@@ -7,8 +7,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 /**
  * User-enabled screen reader foundation adapted from Open Jarvis (MIT).
- * It only exposes the active window's visible accessibility text.
- * It does not tap, type, submit forms, or collect data in the background.
+ * It reads visible Chrome text and supports explicit, label-matched text filling.
+ * It never submits forms, clicks consent/payment controls, or collects in background.
  */
 class BharatAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
@@ -27,12 +27,12 @@ class BharatAccessibilityService : AccessibilityService() {
         if (!captureEnabled || event == null) return
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastCaptureAt < 300L) return
-        lastCaptureAt = now
         val root = rootInActiveWindow ?: return
         try {
             val packageName = root.packageName?.toString().orEmpty()
             // Capture only the foreground Chrome page during an explicitly enabled task.
             if (packageName != CHROME_PACKAGE) return
+            lastCaptureAt = now
             val text = buildString { appendNodeText(root, this) }
                 .trim()
                 .take(MAX_CAPTURE_CHARS)
@@ -49,6 +49,21 @@ class BharatAccessibilityService : AccessibilityService() {
     /** Returns only the latest in-memory Chrome accessibility snapshot for the active task. */
     fun readActiveWindowText(): String =
         if (captureEnabled && lastForegroundPackage == CHROME_PACKAGE) lastPageText else ""
+
+    /** Fill only uniquely label-matched visible text inputs after a user action. */
+    fun fillVisibleChromeFields(fieldsJson: String): String {
+        if (!captureEnabled) return """{"ok":false,"error":"browser_assist_not_enabled"}"""
+        val root = rootInActiveWindow ?: return """{"ok":false,"error":"no_active_window"}"""
+        return try {
+            if (root.packageName?.toString() != CHROME_PACKAGE) {
+                """{"ok":false,"error":"chrome_not_foreground"}"""
+            } else {
+                BharatFormFillEngine.fill(root, fieldsJson)
+            }
+        } finally {
+            root.recycle()
+        }
+    }
 
     /** Stop capture and immediately clear the transient page snapshot. */
     fun stopBrowserAssist() {
