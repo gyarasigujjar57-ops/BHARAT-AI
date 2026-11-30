@@ -24,7 +24,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Test Mika core
-        run: gradle --no-daemon :mika-core:test
+        run: gradle --no-daemon :mika-core:testDebugUnitTest
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
