@@ -53,14 +53,31 @@ internal class BharatAgentJsBridge(
     fun getServiceTaskState(): String = tasks.snapshot().toJson()
 
     @JavascriptInterface
-    fun runMikaChat(requestId: String?, question: String?, historyJson: String?): String {
+    fun startChromePageRead(): String {
+        BharatAccessibilityService.startBrowserAssist()
+        return if (BharatAccessibilityService.instance != null) "enabled" else "permission_required"
+    }
+
+    @JavascriptInterface
+    fun readChromePage(): String =
+        BharatAccessibilityService.instance?.readActiveWindowText().orEmpty().take(12000)
+
+    @JavascriptInterface
+    fun stopChromePageRead(): String {
+        BharatAccessibilityService.stopBrowserAssist()
+        return "stopped"
+    }
+
+    @JavascriptInterface
+    fun runMikaChat(requestId: String?, question: String?, historyJson: String?, pageText: String?): String {
         val id = requestId.orEmpty().take(100)
         val prompt = question.orEmpty().take(4000)
         val history = historyJson.orEmpty().take(48000)
+        val page = pageText.orEmpty().take(12000)
         if (id.isBlank() || prompt.isBlank()) return "invalid"
         executor.execute {
             try {
-                onMikaReply(id, true, mika.answer(prompt, history))
+                onMikaReply(id, true, mika.answer(prompt, history, page))
             } catch (e: Exception) {
                 onMikaReply(id, false, e.message ?: "Mika Agent अनुरोध पूरा नहीं कर पाया।")
             }
