@@ -225,8 +225,14 @@ function renderAnswerWithFill(element, answer) {
       const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(fields)));
       const filled = Number(result.filled || 0);
       const total = Number(result.requested || fields.length);
+      const details = Array.isArray(result.results)
+        ? result.results.filter(item => item.status !== "filled")
+            .map(item => item.label + ": " + item.status).join(" · ").slice(0, 500)
+        : "";
       status.textContent = result.ok
-        ? filled + "/" + total + " फ़ील्ड भरे। बाकी फ़ील्ड जाँचें और स्वयं भरें। कोई Submit नहीं किया गया।"
+        ? filled + "/" + total + " टेक्स्ट फ़ील्ड भरे। " +
+          (details ? "बाकी: " + details + "। " : "") +
+          "Dropdown, तारीख चुनने और दस्तावेज़ अपलोड जैसे नियंत्रण जाँचकर स्वयं पूरे करें। कोई Submit नहीं किया गया।"
         : "फॉर्म नहीं भरा गया: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
     } catch (_) {
       status.textContent = "फॉर्म भरने का परिणाम नहीं मिला। वेबसाइट और अनुमति जाँचें।";
@@ -384,10 +390,13 @@ async function ask(question) {
       const chromePageText = includeChromePageNext
         ? (window.BharatAgent.readChromePage?.() || "") : "";
       includeChromePageNext = false;
-      liveText = String(await askMikaNative(agentQuestion, history, chromePageText)).trim();
-      if (chromePageText) {
-        try { window.BharatAgent.stopChromePageRead?.(); } catch (_) {}
-        if (chromeReadStatus) chromeReadStatus.textContent = "पेज का टेक्स्ट एक सवाल के लिए भेजा गया और फोन की अस्थायी कॉपी साफ कर दी गई।";
+      try {
+        liveText = String(await askMikaNative(agentQuestion, history, chromePageText)).trim();
+      } finally {
+        if (chromePageText) {
+          try { window.BharatAgent.stopChromePageRead?.(); } catch (_) {}
+          if (chromeReadStatus) chromeReadStatus.textContent = "पेज का टेक्स्ट एक सवाल के लिए भेजा गया और फोन की अस्थायी कॉपी साफ कर दी गई।";
+        }
       }
     } else {
       const response = await fetch(API_BASE_URL + "/api/chat/stream", {
