@@ -102,8 +102,16 @@ class MainActivity : Activity() {
             tasks = BharatAgentRuntime(),
             mika = MikaAgentRuntime(readOnlyPort),
             onOpenAccessibilitySettings = {
-            runOnUiThread { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }) { requestId, success, answer ->
+                runOnUiThread { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            },
+            onOpenChromeUrl = { url ->
+                runOnUiThread {
+                    val uri = Uri.parse(url)
+                    val chromeIntent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome")
+                    try { startActivity(chromeIntent) }
+                    catch (_: Exception) { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                }
+            }) { requestId, success, answer ->
             runOnUiThread {
                 val id = JSONObject.quote(requestId)
                 val result = JSONObject.quote(answer)
