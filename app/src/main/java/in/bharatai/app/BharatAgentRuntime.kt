@@ -13,9 +13,14 @@ internal class BharatAgentRuntime {
     @Synchronized
     fun start(categoryInput: String, summaryInput: String): Snapshot {
         val category = categoryInput.trim().lowercase(Locale.ROOT)
-        val allowed = setOf("pan", "emitra", "certificate", "recruitment", "scholarship", "pension", "farmer", "vehicle", "other")
-        val safeCategory = if (category in allowed) category else "other"
         val summary = summaryInput.trim().take(240)
+        val catalogueMatch = BharatServiceCatalog.findMatches("$category $summary", 1).firstOrNull()
+        val allowed = BharatServiceCatalog.services.map { it.id }.toSet() + setOf("certificate", "other")
+        val safeCategory = when {
+            category in allowed -> category
+            catalogueMatch != null -> catalogueMatch.service.id
+            else -> "other"
+        }
         current = Snapshot(if (summary.isBlank()) "needs_details" else "planning", safeCategory, summary)
         return current
     }
