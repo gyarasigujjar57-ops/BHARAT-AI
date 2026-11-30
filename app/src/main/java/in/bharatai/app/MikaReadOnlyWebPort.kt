@@ -10,6 +10,7 @@ import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -101,7 +102,7 @@ internal class MikaReadOnlyWebPort(
             if (end < text.length) end else null)
     }
 
-    override suspend fun evaluate(script: String, timeoutMs: Long, args: kotlinx.serialization.json.JsonObject?): EvalJs =
+    override suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject?): EvalJs =
         EvalJs.Failed("read_only", "Page scripts are disabled in BHARAT AI's read-only browser.")
 
     override suspend fun tabs(): List<TabInfo> =
