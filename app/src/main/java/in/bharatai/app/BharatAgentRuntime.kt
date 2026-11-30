@@ -38,7 +38,8 @@ internal class BharatAgentRuntime {
 internal class BharatAgentJsBridge(
     private val tasks: BharatAgentRuntime,
     private val mika: MikaAgentRuntime,
-    private val onMikaReply: (String, Boolean, String) -> Unit
+    private val onMikaReply: (String, Boolean, String) -> Unit,
+    private val onOpenAccessibilitySettings: () -> Unit
 ) {
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -61,6 +62,12 @@ internal class BharatAgentJsBridge(
     @JavascriptInterface
     fun readChromePage(): String =
         BharatAccessibilityService.instance?.readActiveWindowText().orEmpty().take(12000)
+
+    @JavascriptInterface
+    fun openAccessibilitySettings(): String {
+        onOpenAccessibilitySettings()
+        return "opened"
+    }
 
     @JavascriptInterface
     fun fillChromeFields(fieldsJson: String?): String {
