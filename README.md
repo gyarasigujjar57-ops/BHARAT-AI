@@ -50,3 +50,13 @@ This prototype is not yet production-ready. Authentication, per-user authorizati
 - Does not fetch arbitrary user URLs through the Worker. This avoids creating an unsafe server-side URL proxy.
 - User manually copies text from a blank official form; the browser maps it to a fixed set of generic field categories locally. Raw pasted labels/values are not forwarded; only generic categories can be placed into the chat composer after a separate tap.
 - No personal values are retained by the mapper, no autofill occurs, and the user must verify every field against the official portal.
+
+
+## Engineering plan and integration register
+
+- [Master architecture and autonomous-agent execution plan](docs/MASTER_ARCHITECTURE.md)
+- [GitHub open-source projects and API backup matrix](docs/API_BACKUP_MATRIX.md)
+- [Free-tier limits, quotas and billing safeguards](docs/FREE_TIER_LIMITS.md)
+- [Existing integrations audit](docs/OPEN_SOURCE_INTEGRATION_AUDIT.md)
+
+These documents distinguish code already present from candidates that have not been integrated. A public GitHub repository is not automatically a free hosted API. Candidate projects must pass license, runtime, quota, privacy and Android-device checks before adoption.
