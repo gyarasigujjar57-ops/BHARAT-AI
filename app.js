@@ -15,7 +15,7 @@ window.onMikaReply = (requestId, ok, answer) => {
   if (ok) pending.resolve(String(answer || ""));
   else pending.reject(new Error(String(answer || "Mika Agent अनुरोध पूरा नहीं कर पाया।")));
 };
-function askMikaNative(question, history) {
+function askMikaNative(question, history, pageText = "") {
   return new Promise((resolve, reject) => {
     if (!window.BharatAgent?.runMikaChat) { reject(new Error("Mika native bridge उपलब्ध नहीं है।")); return; }
     const requestId = "mika-" + (++mikaRequestSequence) + "-" + Date.now();
@@ -25,7 +25,7 @@ function askMikaNative(question, history) {
     }, 90000);
     mikaPendingReplies.set(requestId, { resolve, reject, timer });
     try {
-      const state = window.BharatAgent.runMikaChat(requestId, String(question || ""), JSON.stringify(history || []));
+      const state = window.BharatAgent.runMikaChat(requestId, String(question || ""), JSON.stringify(history || []), String(pageText || ""));
       if (state !== "started") {
         clearTimeout(timer);
         mikaPendingReplies.delete(requestId);
@@ -315,7 +315,8 @@ async function ask(question) {
       ? "BHARAT FORM AI MODE: " + question : question;
     if (window.BharatAgent?.runMikaChat) {
       activity.textContent = "Mika Agent और AI जवाब तैयार कर रहे हैं…";
-      liveText = String(await askMikaNative(agentQuestion, history)).trim();
+      const chromePageText = window.BharatAgent.readChromePage?.() || "";
+      liveText = String(await askMikaNative(agentQuestion, history, chromePageText)).trim();
     } else {
       const response = await fetch(API_BASE_URL + "/api/chat/stream", {
         method: "POST",
@@ -713,3 +714,22 @@ document.querySelectorAll("[data-menu-action]").forEach(button=>button.addEventL
   if(action==="settings") openSettings();
   if(action==="help") openHelp();
 }));
+
+
+const chromeReadStart = document.querySelector("#chromeReadStart");
+const chromeReadStop = document.querySelector("#chromeReadStop");
+const chromeReadStatus = document.querySelector("#chromeReadStatus");
+chromeReadStart?.addEventListener("click", () => {
+  if (!window.BharatAgent?.startChromePageRead) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "यह सुविधा अभी Android ऐप में उपलब्ध नहीं है।";
+    return;
+  }
+  const result = window.BharatAgent.startChromePageRead();
+  if (chromeReadStatus) chromeReadStatus.textContent = result === "enabled"
+    ? "Chrome पेज पढ़ना चालू है। अब Chrome में सरकारी वेबसाइट खोलें; फिर BHARAT AI में लौटकर सवाल भेजें।"
+    : "पहले Android Settings में BHARAT AI Screen Reader की अनुमति चालू करें।";
+});
+chromeReadStop?.addEventListener("click", () => {
+  window.BharatAgent?.stopChromePageRead?.();
+  if (chromeReadStatus) chromeReadStatus.textContent = "Chrome पेज पढ़ना बंद है; अस्थायी पेज टेक्स्ट साफ कर दिया गया।";
+});
