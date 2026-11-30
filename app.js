@@ -934,3 +934,61 @@ chromeReadStop?.addEventListener("click", () => {
   window.BharatAgent?.stopChromePageRead?.();
   if (chromeReadStatus) chromeReadStatus.textContent = "Chrome पेज पढ़ना बंद है; अस्थायी पेज टेक्स्ट साफ कर दिया गया।";
 });
+
+
+// Separate Offline Agent workspace. All commands go only to the on-device runtime.
+(() => {
+  const toggle = document.querySelector("#offlineAgentToggle");
+  const panel = document.querySelector("#offlineAgentPanel");
+  const close = document.querySelector("#offlineAgentClose");
+  const status = document.querySelector("#offlineAgentStatus");
+  const messages = document.querySelector("#offlineAgentMessages");
+  const commandForm = document.querySelector("#offlineAgentForm");
+  const commandInput = document.querySelector("#offlineAgentInput");
+  if (!toggle || !panel || !commandForm || !commandInput || !messages) return;
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      closeMenu();
+      closeUtility();
+      try {
+        const raw = window.BharatAgent?.getOfflineAgentStatus?.();
+        const state = raw ? JSON.parse(raw) : null;
+        status.textContent = state?.notice || "Android ऐप का local offline bridge उपलब्ध नहीं है।";
+      } catch (_) {
+        status.textContent = "Offline runtime की स्थिति नहीं पढ़ी जा सकी।";
+      }
+      commandInput.focus();
+    }
+  }
+  function addOfflineMessage(text, role) {
+    const item = document.createElement("p");
+    item.className = "offline-message " + role;
+    item.textContent = String(text || "");
+    messages.append(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+  function runCommand(value) {
+    const command = String(value || "").trim();
+    if (!command) return;
+    addOfflineMessage(command, "user");
+    commandInput.value = "";
+    try {
+      const reply = window.BharatAgent?.runOfflineAgentCommand?.(command);
+      addOfflineMessage(reply || "Offline Agent bridge उपलब्ध नहीं है।", "agent");
+    } catch (_) {
+      addOfflineMessage("स्थानीय command चलाने में त्रुटि हुई।", "agent");
+    }
+  }
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  close?.addEventListener("click", () => setOpen(false));
+  commandForm.addEventListener("submit", event => {
+    event.preventDefault();
+    runCommand(commandInput.value);
+  });
+  panel.querySelectorAll("[data-offline-command]").forEach(button => {
+    button.addEventListener("click", () => runCommand(button.dataset.offlineCommand));
+  });
+})();
