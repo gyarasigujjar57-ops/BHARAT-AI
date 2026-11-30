@@ -54,6 +54,7 @@ class BharatAccessibilityService : AccessibilityService() {
     fun readActiveWindowText(): String =
         if (captureEnabled && lastForegroundPackage == CHROME_PACKAGE) lastPageText else ""
 
+    @Synchronized
     private fun processQueuedFill(root: AccessibilityNodeInfo, queuedFields: String) {
         val result = runCatching {
             BharatFormFillEngine.fill(root, queuedFields)
@@ -103,6 +104,7 @@ class BharatAccessibilityService : AccessibilityService() {
     }
 
     /** Queue a reviewed fill; execution waits until the user returns to Chrome. */
+    @Synchronized
     fun queueChromeFields(fieldsJson: String): String {
         if (!captureEnabled) return """{"ok":false,"error":"browser_assist_not_enabled"}"""
         if (fieldsJson.isBlank() || fieldsJson.length > 20000) {
@@ -126,12 +128,16 @@ class BharatAccessibilityService : AccessibilityService() {
 
 
     /** Stop capture and immediately clear the transient page snapshot. */
+    @Synchronized
     fun stopBrowserAssist() {
         captureEnabled = false
         lastPageText = ""
         lastForegroundPackage = ""
         lastCaptureAt = 0L
         pendingFillJson = ""
+        pendingOriginalFields = ""
+        pendingFillAttempts = 0
+        cumulativeFillResults.clear()
         lastFillResult = ""
     }
 
@@ -168,7 +174,7 @@ class BharatAccessibilityService : AccessibilityService() {
         @Volatile private var pendingOriginalFields = ""
         @Volatile private var pendingFillAttempts = 0
         private const val MAX_FILL_RETRIES = 5
-        private val cumulativeFillResults = mutableMapOf<String, String>()
+        private val cumulativeFillResults = java.util.concurrent.ConcurrentHashMap<String, String>()
         @Volatile private var lastFillResult = ""
 
         @Volatile var instance: BharatAccessibilityService? = null
