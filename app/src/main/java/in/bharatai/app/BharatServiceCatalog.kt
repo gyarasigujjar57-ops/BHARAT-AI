@@ -55,7 +55,7 @@ internal object BharatServiceCatalog {
         Service("ration", "राशन कार्ड और खाद्य सेवाएँ", "Ration and food services", Category.CIVIC,
             listOf("ration", "राशन कार्ड", "खाद्य सुरक्षा", "nfsa")),
         Service("farmer", "किसान योजनाएँ", "Farmer schemes", Category.FARMER,
-            listOf(" किसान", "kisan", "pm kisan", "पीएम किसान", "फसल बीमा", "किसान योजना", "kcc")),
+            listOf("किसान", "kisan", "pm kisan", "पीएम किसान", "फसल बीमा", "किसान योजना", "kcc")),
         Service("labour", "श्रमिक और ई-श्रम सेवाएँ", "Worker/labour services", Category.LABOUR,
             listOf("e shram", "ई-श्रम", "श्रमिक", "labour card", "मजदूर कार्ड", "निर्माण श्रमिक")),
         Service("driving-licence", "ड्राइविंग लाइसेंस", "Driving licence", Category.TRANSPORT,
