@@ -23,10 +23,10 @@ The Android build for base commit 7518eac4cba2ffc6f7c8b9e59af76a9a7e7d3517 faile
 - Missing: robust task progress, pause/resume/cancel state recovery and verified completion receipt for real portal tasks.
 
 ### Offline agent / phone control
-- Missing: a complete Offline Agent workspace/runtime in the Android app.
+- Added after this audit's base snapshot: a separate upper-corner Offline Agent workspace inside the same BHARAT AI app, with a native local-only starter runtime for time/date, basic arithmetic and process-memory temporary notes. This is not a local LLM.
 - Missing: packaged local LLM or validated on-device inference engine and model.
-- Missing: Hindi/multilingual offline speech recognition, wake/listening controls, offline TTS and voice command routing.
-- Partial: user-enabled Android AccessibilityService can read visible Chrome accessibility text and has a basic status overlay. It is not a general offline phone agent and does not control other apps.
+- Missing: Hindi/Marathi/multilingual offline speech recognition, wake/listening controls, offline TTS and voice command routing.
+- Partial: user-enabled Android AccessibilityService can read visible Chrome accessibility text and has a basic status overlay. It is not yet integrated as a general offline phone-control agent and does not control arbitrary apps.
 - Candidate libraries sherpa-onnx/Vosk are documented as candidates only; no offline speech runtime/model is integrated.
 
 ### Languages, spelling and intent understanding
@@ -90,3 +90,15 @@ P5 — complete account/auth/history only with consent and isolation; add broad 
 ## Acceptance rule
 
 A feature is “done” only when its Android UI is connected, backend/model permissions are configured, a test demonstrates the real behavior, failure states are handled, and privacy/security constraints are verified. A catalogue entry, imported repository, prompt instruction, placeholder button or README statement is not proof of a working feature.
+
+
+## Follow-up implementation added after the audit snapshot
+
+On 2026-12-01 the branch received:
+- `OfflineAgentRuntime.kt`: network-free local commands for IST time/date, basic two-number arithmetic, temporary in-process notes and help.
+- `BharatAgentJsBridge`: separate status/command methods for Offline Agent.
+- `MainActivity`: instantiates the offline runtime inside the same Android app.
+- `index.html`, `app.js`, `styles.css`: upper-corner Offline Agent button and a distinct workspace panel, explicitly separated from Mika Online.
+- The panel warns that a local AI model, offline voice and broad phone control are not yet present.
+
+This is a functional starter workspace, not completion of the Offline Agent requirements. The latest Android APK build must pass CI and be installed/tested on a real device before release claims.
