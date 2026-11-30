@@ -1,0 +1,41 @@
+name: Import Mika core source into BHARAT AI
+on:
+  push:
+    branches: ['integration/mika-single-app']
+    paths-ignore:
+      - 'third_party/mika-core/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout BHARAT AI integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Import Mika core source and required notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/wangzan101/Mika.git /tmp/Mika
+          git -C /tmp/Mika checkout 5ffbe5a8aa5843b2e56e81077c1cebd8a425909f
+          mkdir -p third_party/mika-core
+          cp -a /tmp/Mika/core/. third_party/mika-core/
+          mkdir -p third_party/mika-licenses/licenses
+          cp /tmp/Mika/LICENSE /tmp/Mika/NOTICE third_party/mika-licenses/
+          cp /tmp/Mika/licenses/THIRD_PARTY_NOTICES.md third_party/mika-licenses/licenses/
+          cat > third_party/MIKA_ORIGIN.md <<'EOF'
+          # Mika core source attribution
+          Upstream: https://github.com/wangzan101/Mika
+          Imported commit: 5ffbe5a8aa5843b2e56e81077c1cebd8a425909f
+          The embedded core is integrated as an internal library of BHARAT AI.
+          BHARAT AI remains the sole app identity and Android applicationId.
+          Original license and third-party notices are retained in third_party/mika-licenses/.
+          This import does not imply that all upstream app-level capabilities are wired into BHARAT AI.
+          EOF
+          git add third_party/mika-core third_party/mika-licenses third_party/MIKA_ORIGIN.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Vendor Mika core source inside BHARAT AI"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
