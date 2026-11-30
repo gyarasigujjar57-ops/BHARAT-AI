@@ -38,8 +38,8 @@ internal class BharatAgentRuntime {
 internal class BharatAgentJsBridge(
     private val tasks: BharatAgentRuntime,
     private val mika: MikaAgentRuntime,
-    private val onMikaReply: (String, Boolean, String) -> Unit,
-    private val onOpenAccessibilitySettings: () -> Unit
+    private val onOpenAccessibilitySettings: () -> Unit,
+    private val onMikaReply: (String, Boolean, String) -> Unit
 ) {
     private val executor = Executors.newSingleThreadExecutor()
 
