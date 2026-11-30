@@ -5,8 +5,9 @@ India's focused Study & Action Assistant for exams, recruitment, admissions, sch
 ## Product modes (current MVP)
 - **BHARAT AI Assistant:** general Hindi-first AI chat.
 - **BHARAT FORM AI:** a dedicated form-intake workspace with local browser OCR for images and PDFs, plus official-source-first AI guidance for eligibility, document checklists and page-by-page form fields.
-- FORM AI can extract text from selected images and PDFs locally in the browser (up to 5 files, 8 MB each, and 10 PDF pages per file). Files are not posted to the BHARAT AI Worker. OCR text stays in the open page until refresh; a copy action removes common number patterns, but users must manually remove names, dates, addresses and other private details. Secure document storage, robust OCR review, live portal reading, field autofill and Android overlay are not implemented yet.
-- The mode selector is part of the web app; the API and Gemini connection still require live end-to-end testing.
+- FORM AI uses the existing Tesseract.js (English + Hindi) and PDF.js browser libraries to read selected images and PDFs locally (up to 5 files, 8 MB each, and 10 PDF pages per file). OCR text is not automatically posted to the BHARAT AI Worker. Users must review extracted text and remove names, dates, addresses and other private details before choosing to copy it.
+- The chat attachment control opens the Android system document picker. The Android WebView file-picker bridge and local OCR flow have been added on the `integrate-existing-oss-tools` branch; an APK build and real-device test are still required before calling this verified.
+- Secure document storage, robust OCR confidence review, live portal reading, field autofill and Android overlay are not implemented yet.
 
 ## First foundation
 - Responsive Hindi-first web app and installable PWA
