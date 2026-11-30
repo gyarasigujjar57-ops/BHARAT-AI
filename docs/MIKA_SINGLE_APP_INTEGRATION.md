@@ -92,3 +92,11 @@ BHARAT AI must expose these as service workflows inside the existing chat, not a
 ## Build correction
 - First CI compile exposed Kotlin's reserved-word rule for the existing Java package segment `in`. Both Kotlin source files now escape that package segment as `\`in\`.`.
 - A fresh APK build is running on the updated branch. Do not treat the earlier failed run as a successful build; only the latest completed workflow can establish APK build status.
+
+
+## Mika core source import (2026-11-30)
+
+- Vendored upstream Mika `core/` source and resources into `third_party/mika-core/` (1,759 tracked paths under that module, including source and bundled resources).
+- Preserved upstream Apache-2.0 `LICENSE`, `NOTICE`, and `licenses/THIRD_PARTY_NOTICES.md` under `third_party/mika-licenses/` and recorded the exact upstream commit in `third_party/MIKA_ORIGIN.md`.
+- Added the module to the BHARAT AI Gradle build and linked it as an internal dependency of `:app`; BHARAT AI remains the only Android application with applicationId `in.bharatai.app`.
+- This is source vendoring and build integration, not proof that every Mika runtime feature is connected to BHARAT AI's chat, WebView, backend, or Indian service portals. The APK build must pass before treating the module as integrated.
