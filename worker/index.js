@@ -677,8 +677,9 @@ export default {
     }
 
     // Bound public request bodies before parsing to reduce accidental or abusive memory use.
+    const maxBodyBytes = url.pathname === "/api/mika/turn" ? 196608 : 65536;
     const declaredLength = Number(request.headers.get("content-length") || 0);
-    if (declaredLength > 65536) {
+    if (declaredLength > maxBodyBytes) {
       return json({ error: "अनुरोध बहुत बड़ा है। संदेश छोटा करके दोबारा भेजें।" }, 413);
     }
 
