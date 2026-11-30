@@ -153,7 +153,7 @@ internal object BharatFormFillEngine {
     }
 
     private fun isSensitiveGate(label: String): Boolean =
-        Regex("(?i)otp|one.?time.?password|captcha|password|passcode|pin|upi|cvv|card.?number|bank.?account|declaration|undertaking|consent|submit|pay|payment|biometric")
+        Regex("(?i)otp|one.?time.?password|captcha|password|passcode|pin|upi|cvv|card.?number|bank.?account|declaration|undertaking|consent|terms|i.?agree|accept|self.?certif|eligibility|confirm|submit|pay|payment|biometric")
             .containsMatchIn(label)
 
     private fun normalize(value: String): String =
