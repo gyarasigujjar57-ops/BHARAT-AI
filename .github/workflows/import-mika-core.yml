@@ -37,5 +37,9 @@ jobs:
           This import does not imply that all upstream app-level capabilities are wired into BHARAT AI.
           EOF
           git add third_party/mika-core third_party/mika-licenses third_party/MIKA_ORIGIN.md
+          if git diff --cached --quiet; then
+            echo "Mika core is already present at the pinned upstream commit; nothing to import."
+            exit 0
+          fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Vendor Mika core source inside BHARAT AI"
           git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
