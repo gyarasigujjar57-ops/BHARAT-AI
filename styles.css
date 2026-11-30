@@ -166,3 +166,19 @@
 .document-panel label { font-size:13px; font-weight:600; }
 .document-panel .document-note { font-size:12px; color:#6b7280; }
 #openDocs { flex:0 0 auto; align-self:flex-end; min-width:42px; }
+
+
+/* Reviewed, user-triggered form field fill */
+.form-fill-review {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d6dde6;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #17212f;
+}
+.form-fill-review strong { display:block; margin-bottom:6px; }
+.form-fill-review p { margin:6px 0; font-size:13px; line-height:1.45; color:#526071; }
+.form-fill-review ul { margin:8px 0 12px; padding-left:20px; font-size:13px; overflow-wrap:anywhere; }
+.form-fill-review button { border:1px solid #cbd5e1; border-radius:9px; padding:10px 12px; background:#fff; color:#17212f; font:inherit; }
+.form-fill-review button:disabled { opacity:.55; }
