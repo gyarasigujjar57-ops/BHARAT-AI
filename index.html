@@ -36,7 +36,26 @@
   </section>
 
 </main>
+
+<section id="documentPanel" class="document-panel" hidden aria-label="दस्तावेज़ सहायता">
+  <div class="document-panel-head">
+    <strong>फॉर्म और दस्तावेज़ सहायता</strong>
+    <button id="closeDocs" type="button" aria-label="बंद करें">×</button>
+  </div>
+  <p>फोटो या PDF चुनें। OCR इसी डिवाइस पर चलेगा; फ़ाइल अपने-आप AI सर्वर पर नहीं भेजी जाएगी।</p>
+  <input id="formDocs" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple>
+  <button id="runOcr" type="button">दस्तावेज़ का टेक्स्ट पढ़ें</button>
+  <p id="ocrStatus" role="status" aria-live="polite">अभी कोई दस्तावेज़ नहीं चुना गया।</p>
+  <label for="ocrText">पहचाना गया टेक्स्ट — भेजने से पहले निजी जानकारी हटाकर जाँचें</label>
+  <textarea id="ocrText" rows="6" placeholder="OCR का परिणाम यहाँ दिखेगा…"></textarea>
+  <div class="document-actions">
+    <button id="copyOcr" type="button" disabled>सुरक्षित टेक्स्ट कॉपी करें</button>
+    <button id="ocrToChat" type="button" disabled>जाँचा हुआ टेक्स्ट चैट में जोड़ें</button>
+  </div>
+  <p class="document-note">OCR गलत पढ़ सकता है। नाम, जन्मतिथि, पता, पहचान संख्या और अन्य निजी जानकारी मूल दस्तावेज़ से मिलाएँ। OTP, पासवर्ड, बैंक विवरण या UPI PIN कभी न डालें।</p>
+</section>
 <form id="form" class="composer">
+  <button id="openDocs" type="button" aria-label="दस्तावेज़ सहायता" title="दस्तावेज़ सहायता">＋</button>
   <textarea id="message" rows="1" maxlength="4000" placeholder="यहाँ अपना सवाल लिखें..." required aria-label="अपना संदेश लिखें"></textarea>
   <button id="send" type="submit" aria-label="भेजें">↑</button>
 </form>
