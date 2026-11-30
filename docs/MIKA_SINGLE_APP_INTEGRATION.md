@@ -49,3 +49,33 @@ Before copying any Mika source file, verify the exact upstream LICENSE, NOTICE, 
 - Agent actions are visible, permission-gated, interruptible, and tested.
 - No private document/profile values are sent to the AI backend.
 - APK build and regression tests pass before changes are merged.
+
+
+## Latest implementation update (2026-11-30)
+- Enabled the Kotlin Android Gradle plugin in the existing `:app` module (Kotlin 2.1.20); this does not create another Android module or application.
+- Migrated the existing `MainActivity` from Java to Kotlin while preserving its WebView asset loading, light system bars, back navigation, and single launcher activity.
+- Preserved `namespace` and `applicationId` as `in.bharatai.app`, minSdk 23, compileSdk 35, and the existing BHARAT AI web UI/Worker path.
+- Enabled the APK workflow on `integration/**` pushes so this integration branch can be built by GitHub Actions.
+- This is Kotlin groundwork only. The Mika AgentLoop, web tools, and Android action adapters are NOT yet integrated, and no successful APK build has yet been verified.
+
+## Agent-core feasibility result
+- Mika's `AgentLoop.kt` is a substantial orchestration class (about 46 KB) with direct dependencies on the model interface, tool dispatcher, action executor, safety gates, screen observation, knowledge/memory stores, run events, and verification.
+- Mika's web tool group requires a non-null `ToolContext.web` implementation plus Mika's screen-family/snapshot protocol. BHARAT AI currently has a WebView shell and a Cloudflare chat endpoint, not those interfaces.
+- Therefore, copying only `AgentLoop.kt` or adding Mika's full `:app` is not a valid integration. The next implementation unit must be a narrow Kotlin runtime/adapter boundary inside BHARAT AI, then a controlled WebView page-observation and action adapter. Reuse Mika source only where the complete dependency and license chain is verified.
+- The upstream Mika repository has an Apache-2.0 top-level license and a separate third-party notice inventory. Each selected source file, bundled asset, and transitive dependency still requires attribution/license review before distribution.
+
+## India-wide service coverage target
+BHARAT AI must expose these as service workflows inside the existing chat, not as separate apps:
+- Nationwide services: PAN application/correction assistance, recruitment applications, and central-government services where official portals support them.
+- State-specific services: e-Mitra (Rajasthan), state certificates, scholarships, pensions, and farmer services; other states require their own verified official service portals and adapters.
+- Local/service workflows: vehicle and driving-licence services, where the official state/central portal and permitted process are verified.
+- Each service adapter must record the official authority, supported state, canonical portal, required documents, eligibility rules, field mapping, and test status. Do not claim nationwide coverage for a state-only portal or an adapter that has not passed a real test.
+- PAN issuance/approval is performed by the authorized government/agency process; BHARAT AI can assist with the application, not issue a PAN itself.
+
+## Required next engineering gates
+1. Add a Kotlin agent runtime interface connected to the existing chat without changing the chat identity or backend.
+2. Add a safe demo portal adapter and prove read-only page observation first.
+3. Add field mapping and user-approved filling with pause/stop and explicit confirmation for sensitive or irreversible steps.
+4. Add local document/OCR processing and source tracking; keep sensitive values on-device by default.
+5. Test state-specific and nationwide services separately, then expand only after portal-by-portal verification.
+6. Run the Android APK workflow and regression tests; do not merge to `main` until all acceptance criteria pass.
