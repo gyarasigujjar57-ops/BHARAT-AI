@@ -57,6 +57,13 @@ internal object BharatFormFillEngine {
                 return@forEach
             }
             val (index, candidate) = matches.single()
+            val currentValue = candidate.node.text?.toString()?.trim().orEmpty()
+            if (currentValue == field.value) {
+                used += index
+                filled++
+                results.put(result(field.label, "filled"))
+                return@forEach
+            }
             val args = Bundle().apply {
                 putCharSequence(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
