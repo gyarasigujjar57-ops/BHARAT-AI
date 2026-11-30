@@ -193,7 +193,14 @@ function renderAnswerWithFill(element, answer) {
     item && typeof item.label === "string" && typeof item.value === "string" &&
     item.label.trim() && item.value.trim()
   ).slice(0, 40) : [];
-  if (!fields.length) return;
+  const checkboxItems = Array.isArray(payload.checkboxes) ? payload.checkboxes.filter(item =>
+    item && typeof item.label === "string" && item.label.trim() &&
+    typeof item.checked === "boolean"
+  ).slice(0, 20) : [];
+  const manualSteps = Array.isArray(payload.manual_steps)
+    ? payload.manual_steps.filter(step => typeof step === "string" && step.trim()).slice(0, 20)
+    : [];
+  if (!fields.length && !checkboxItems.length && !manualSteps.length) return;
   const panel = document.createElement("section");
   panel.className = "form-fill-review";
   const heading = document.createElement("strong");
@@ -222,10 +229,6 @@ function renderAnswerWithFill(element, answer) {
     fieldInputs.push({ label: field.label, input: value });
   });
   panel.append(list);
-  const checkboxItems = Array.isArray(payload.checkboxes) ? payload.checkboxes.filter(item =>
-    item && typeof item.label === "string" && item.label.trim() &&
-    typeof item.checked === "boolean"
-  ).slice(0, 20) : [];
   const checkboxInputs = [];
   if (checkboxItems.length) {
     const checkboxHeading = document.createElement("strong");
@@ -249,9 +252,6 @@ function renderAnswerWithFill(element, answer) {
       checkboxInputs.push({ label: item.label, input: control });
     });
   }
-  const manualSteps = Array.isArray(payload.manual_steps)
-    ? payload.manual_steps.filter(step => typeof step === "string" && step.trim()).slice(0, 20)
-    : [];
   if (manualSteps.length) {
     const manualHeading = document.createElement("strong");
     manualHeading.textContent = "ये काम आपको स्वयं पूरे करने होंगे";
