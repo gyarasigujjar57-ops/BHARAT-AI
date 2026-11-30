@@ -222,6 +222,22 @@ function renderAnswerWithFill(element, answer) {
     fieldInputs.push({ label: field.label, input: value });
   });
   panel.append(list);
+  const manualSteps = Array.isArray(payload.manual_steps)
+    ? payload.manual_steps.filter(step => typeof step === "string" && step.trim()).slice(0, 20)
+    : [];
+  if (manualSteps.length) {
+    const manualHeading = document.createElement("strong");
+    manualHeading.textContent = "ये काम आपको स्वयं पूरे करने होंगे";
+    manualHeading.style.display = "block";
+    manualHeading.style.marginTop = "10px";
+    const manualList = document.createElement("ul");
+    manualSteps.forEach(step => {
+      const item = document.createElement("li");
+      item.textContent = step.slice(0, 240);
+      manualList.append(item);
+    });
+    panel.append(manualHeading, manualList);
+  }
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "जाँची हुई जानकारी Chrome फॉर्म में भरें";
@@ -642,11 +658,18 @@ document.querySelector("#openPortal")?.addEventListener("click", () => {
     status.textContent = "यह लिंक स्वीकार नहीं हुआ। पूरा HTTPS लिंक दें और जाँचें कि डोमेन .gov.in या .nic.in पर खत्म होता है।";
     return;
   }
-  const opened = window.open(url.href, "_blank");
-  if (opened) opened.opener = null;
-  status.textContent = opened === null
-    ? "ब्राउज़र ने नया टैब रोका हो सकता है। अपने ब्राउज़र की अनुमति जाँचें।"
-    : "आधिकारिक डोमेन लिंक नए टैब में खोला गया।";
+  if (window.BharatAgent?.openChromeUrl) {
+    const result = window.BharatAgent.openChromeUrl(url.href);
+    status.textContent = result === "opening"
+      ? "HTTPS सरकारी पोर्टल Chrome में खोला जा रहा है।"
+      : "Chrome लिंक नहीं खोल सका: " + result;
+  } else {
+    const opened = window.open(url.href, "_blank");
+    if (opened) opened.opener = null;
+    status.textContent = opened === null
+      ? "ब्राउज़र ने नया टैब रोका हो सकता है। अपने ब्राउज़र की अनुमति जाँचें।"
+      : "पोर्टल लिंक नए टैब में खोला गया।";
+  }
 });
 const portalFieldTerms = [
   ["नाम", /\bname\b|applicant|नाम|आवेदक|प्रार्थी/i],
