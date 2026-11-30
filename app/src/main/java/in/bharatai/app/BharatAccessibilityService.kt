@@ -1,4 +1,4 @@
-package in.bharatai.app
+package `in`.bharatai.app
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
