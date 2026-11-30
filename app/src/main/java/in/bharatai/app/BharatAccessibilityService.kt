@@ -263,6 +263,10 @@ class BharatAccessibilityService : AccessibilityService() {
         }
     }
 
+    fun updateAssistOverlayFromApp(message: String) {
+        updateAssistOverlay(message)
+    }
+
     private fun updateAssistOverlay(message: String) {
         overlayStatus?.text = message.take(300)
     }
