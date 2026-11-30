@@ -39,10 +39,10 @@ internal class MikaAgentRuntime {
             }
         }
         val priorContext = if (transcript.isBlank()) "" else
-            "Previous conversation (for context only):\\n$transcript\\n"
-        val formPrefix = if (question.startsWith("BHARAT FORM AI MODE:")) "BHARAT FORM AI MODE:\\n" else ""
+            "Previous conversation (for context only):\n$transcript\n"
+        val formPrefix = if (question.startsWith("BHARAT FORM AI MODE:")) "BHARAT FORM AI MODE:\n" else ""
         val cleanQuestion = question.removePrefix("BHARAT FORM AI MODE:").trim()
-        val task = formPrefix + priorContext + "Current user request:\\n" + cleanQuestion
+        val task = formPrefix + priorContext + "Current user request:\n" + cleanQuestion
         return try {
             when (val result = runBlocking {
                 val model = WorkerChatModel()
