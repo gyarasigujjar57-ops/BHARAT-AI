@@ -2,6 +2,16 @@ package `in`.bharatai.app
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONArray
@@ -24,6 +34,7 @@ class BharatAccessibilityService : AccessibilityService() {
             notificationTimeout = 250
         }
         instance = this
+        if (captureEnabled) showAssistOverlay()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -41,8 +52,12 @@ class BharatAccessibilityService : AccessibilityService() {
                 .take(MAX_CAPTURE_CHARS)
             lastForegroundPackage = packageName
             lastPageText = text
+            updateAssistOverlay("Chrome पेज पढ़ा गया · 0 अक्षर। BHARAT AI में सवाल भेजकर निर्देश लें।")
             val queuedFields = pendingFillJson
-            if (queuedFields.isNotBlank()) processQueuedFill(root, queuedFields)
+            if (queuedFields.isNotBlank()) {
+                updateAssistOverlay("जाँची हुई जानकारी के लिए मिलते-जुलते फॉर्म फ़ील्ड खोजे जा रहे हैं…")
+                processQueuedFill(root, queuedFields)
+            }
         } finally {
             root.recycle()
         }
@@ -101,6 +116,7 @@ class BharatAccessibilityService : AccessibilityService() {
         pendingOriginalFields = ""
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
+        updateAssistOverlay("फॉर्म फ़ील्ड की जाँच पूरी। BHARAT AI में लौटकर परिणाम देखें।")
     }
 
     /** Queue a reviewed fill; execution waits until the user returns to Chrome. */
@@ -120,6 +136,7 @@ class BharatAccessibilityService : AccessibilityService() {
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
         lastFillResult = ""
+        updateAssistOverlay("आपकी जाँची हुई जानकारी कतार में है। Chrome में खुले फॉर्म पर सामान्य टेक्स्ट/टिक बॉक्स मिलान होगा।")
         return """{"ok":true,"queued":true,"message":"Return to Chrome to fill visible fields"}"""
     }
 
@@ -139,7 +156,127 @@ class BharatAccessibilityService : AccessibilityService() {
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
         lastFillResult = ""
+        removeAssistOverlay()
     }
+
+    private var overlayView: View? = null
+    private var overlayStatus: TextView? = null
+    private var overlayDetails: TextView? = null
+    private var overlayExpanded = true
+    private var overlayParams: WindowManager.LayoutParams? = null
+
+    private fun showAssistOverlay() {
+        if (overlayView != null) return
+        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.rgb(205, 215, 226))
+            }
+            elevation = dp(8).toFloat()
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val title = TextView(this).apply {
+            text = "BHARAT AI · LIVE FORM"
+            textSize = 13f
+            setTextColor(Color.rgb(20, 35, 52))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        val minimize = Button(this).apply {
+            text = "−"
+            isAllCaps = false
+            setOnClickListener {
+                overlayExpanded = !overlayExpanded
+                overlayDetails?.visibility = if (overlayExpanded) View.VISIBLE else View.GONE
+                overlayStatus?.visibility = if (overlayExpanded) View.VISIBLE else View.GONE
+                text = if (overlayExpanded) "−" else "+"
+            }
+        }
+        header.addView(title, LinearLayout.LayoutParams(0, dp(40), 1f))
+        header.addView(minimize, LinearLayout.LayoutParams(dp(44), dp(40)))
+        header.setOnTouchListener(object : View.OnTouchListener {
+            var startX = 0
+            var startY = 0
+            var touchX = 0f
+            var touchY = 0f
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                val params = overlayParams ?: return false
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startX = params.x
+                        startY = params.y
+                        touchX = event.rawX
+                        touchY = event.rawY
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        params.x = startX + (touchX - event.rawX).toInt()
+                        params.y = startY + (event.rawY - touchY).toInt()
+                        runCatching { manager.updateViewLayout(panel, params) }
+                        return true
+                    }
+                }
+                return false
+            }
+        })
+        overlayStatus = TextView(this).apply {
+            text = "सरकारी वेबसाइट पढ़ने के लिए तैयार।"
+            textSize = 12f
+            setTextColor(Color.rgb(45, 58, 72))
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        overlayDetails = TextView(this).apply {
+            text = "केवल स्पष्ट रूप से जाँची गई जानकारी पर काम होगा। OTP, CAPTCHA, भुगतान, घोषणा और अंतिम Submit आपके नियंत्रण में रहेंगे।"
+            textSize = 11f
+            setTextColor(Color.rgb(80, 92, 106))
+        }
+        val stop = Button(this).apply {
+            text = "सहायता रोकें"
+            isAllCaps = false
+            setOnClickListener { stopBrowserAssist() }
+        }
+        panel.addView(header)
+        panel.addView(overlayStatus)
+        panel.addView(overlayDetails)
+        panel.addView(stop)
+        val params = WindowManager.LayoutParams(
+            dp(280), WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(12)
+            y = dp(120)
+        }
+        runCatching {
+            manager.addView(panel, params)
+            overlayView = panel
+            overlayParams = params
+        }
+    }
+
+    private fun updateAssistOverlay(message: String) {
+        overlayStatus?.text = message.take(300)
+    }
+
+    private fun removeAssistOverlay() {
+        val view = overlayView ?: return
+        runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view) }
+        overlayView = null
+        overlayStatus = null
+        overlayDetails = null
+        overlayParams = null
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun appendNodeText(node: AccessibilityNodeInfo, out: StringBuilder) {
         if (!node.isVisibleToUser) return
@@ -185,6 +322,7 @@ class BharatAccessibilityService : AccessibilityService() {
             lastPageText = ""
             lastForegroundPackage = ""
             captureEnabled = true
+            instance?.showAssistOverlay()
         }
 
         fun stopBrowserAssist() {
