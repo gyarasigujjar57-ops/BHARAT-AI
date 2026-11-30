@@ -3,7 +3,7 @@ package `in`.bharatai.app
 import com.wangzan101.mika.core.agent.AgentLoop
 import com.wangzan101.mika.core.agent.SystemPrompt
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.agent.toolDispatcher
+import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
