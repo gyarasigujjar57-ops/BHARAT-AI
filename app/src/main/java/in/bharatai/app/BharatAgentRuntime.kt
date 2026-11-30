@@ -62,7 +62,7 @@ internal class BharatAgentJsBridge(
 
     @JavascriptInterface
     fun readChromePage(): String =
-        BharatAccessibilityService.instance?.readActiveWindowText().orEmpty().take(12000)
+        BharatAccessibilityService.instance?.readActiveWindowText().orEmpty().take(30000)
 
     @JavascriptInterface
     fun openAccessibilitySettings(): String {
@@ -103,7 +103,7 @@ internal class BharatAgentJsBridge(
         val id = requestId.orEmpty().take(100)
         val prompt = question.orEmpty().take(30000)
         val history = historyJson.orEmpty().take(48000)
-        val page = pageText.orEmpty().take(12000)
+        val page = pageText.orEmpty().take(30000)
         if (id.isBlank() || prompt.isBlank()) return "invalid"
         executor.execute {
             try {
