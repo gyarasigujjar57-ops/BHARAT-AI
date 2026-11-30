@@ -25,7 +25,7 @@ import java.net.URL
  * The model call is routed through the existing Cloudflare Worker; no Gemini key is stored in the APK.
  * Device and web tools remain unavailable until real Android/WebView ports are attached.
  */
-internal class MikaAgentRuntime {
+internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
     fun answer(question: String, historyJson: String): String {
         val history = runCatching { JSONArray(historyJson) }.getOrDefault(JSONArray())
         val transcript = buildString {
@@ -46,7 +46,7 @@ internal class MikaAgentRuntime {
         return try {
             when (val result = runBlocking {
                 val model = WorkerChatModel()
-                val tools = toolDispatcher(BlockedScreen())
+                val tools = toolDispatcher(BlockedScreen(), web = webPort)
                 AgentLoop(
                     model = model,
                     tools = tools,
