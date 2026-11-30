@@ -64,7 +64,7 @@ function startNativeServiceTask(question) {
 function detectRequestMode(question) {
   const q = String(question || "").toLowerCase();
   const formTerms = [
-    "form", "आवेदन", "भरना है", "भरने में", "भर्ती", "नौकरी का आवेदन",
+    "form", "pan", "pan card", "पैन", "e-mitra", "emitra", "ई-मित्र", "आवेदन", "भरना है", "भरने में", "भर्ती", "नौकरी का आवेदन",
     "प्रमाणपत्र", "जाति प्रमाणपत्र", "आय प्रमाणपत्र", "मूल निवास",
     "छात्रवृत्ति", "स्कॉलरशिप", "पेंशन", "लाइसेंस", "रजिस्ट्रेशन",
     "admit card", "सरकारी योजना", "सरकारी पोर्टल", "आवेदन करना"
