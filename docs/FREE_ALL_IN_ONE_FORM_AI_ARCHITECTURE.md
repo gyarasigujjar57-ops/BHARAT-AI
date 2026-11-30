@@ -17,7 +17,7 @@ This file is an implementation contract, not a claim that the features below are
 
 - Notice discovery: official-domain allowlist, search result provenance, PDF download and parser, effective-date/version tracking.
 - Document intelligence: multi-file intake, OCR for Hindi/English/regional scripts, PDF text + scanned-page OCR, quality/duplicate/expiry checks, document-to-field extraction.
-- Master Profile: encrypted local store first, per-field provenance and consent; optional account sync only after authentication and explicit opt-in.
+- Temporary Form Session only: keep extracted document facts only for the active task; no persistent Master Profile. On completion or Cancel & Delete, clear selected documents, extracted fields, OCR text, temporary files and caches. Any server-side deletion and backup expiry must be implemented and verified before claiming full deletion.
 - Eligibility: versioned rules model and deterministic evaluator; unit tests for age cutoff, leap-day birthdays, category relaxation, education, percentage, domicile and missing data.
 - Portal automation: per-portal adapters with explicit domain allowlists, page snapshots, semantic label mapping, safe batch fill, reread/verification, retry and pause states. No arbitrary URL proxy.
 - Overlay/chat: movable/minimizable browser panel, persistent chat, progress events, stop/pause/resume, sent/received/error states.
@@ -47,6 +47,6 @@ Implemented in repository: Mika core integration, basic local Latin OCR prototyp
 
 Added in this change: deterministic eligibility evaluator that accepts externally verified rules and reports ELIGIBLE / NOT_ELIGIBLE / UNKNOWN. It does not contain current recruitment limits and is not yet wired into the UI or official notice parser.
 
-Still missing: production multilingual OCR integration, encrypted Master Profile, official notice parser/source registry, tested per-portal adapters, safe autofill and reread verification, draggable overlay, full Android Accessibility workflow, Firebase auth/sync, and end-to-end testing against real portals.
+Still missing: production multilingual OCR integration, official notice parser/source registry, tested per-portal adapters, safe autofill and reread verification, draggable overlay, full Android Accessibility workflow, Firebase auth/sync, verified temporary-data deletion, and end-to-end testing against real portals.
 
 A successful APK compile is not proof that a real application can be completed. Each supported portal needs repeatable test cases and explicit acceptance results.
