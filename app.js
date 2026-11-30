@@ -384,6 +384,8 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
     setOcrStatus("OCR पूरा नहीं हुआ: " + error.message);
   } finally {
     runButton.disabled = false;
+    const picker = document.querySelector("#formDocs");
+    if (picker) picker.value = "";
   }
 });
 document.querySelector("#copyOcr")?.addEventListener("click", async () => {
@@ -403,6 +405,7 @@ document.querySelector("#copyOcr")?.addEventListener("click", async () => {
 document.querySelector("#attachDocs")?.addEventListener("click", () => {
   if (send.disabled) return;
   setMode("form");
+  hideWelcome();
   const workspace = document.querySelector("#formStart");
   if (workspace) workspace.hidden = false;
   document.querySelector("#formDocs")?.click();
