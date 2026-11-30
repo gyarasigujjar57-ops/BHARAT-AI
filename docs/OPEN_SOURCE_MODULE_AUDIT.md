@@ -30,3 +30,25 @@ Target: one Android app, applicationId `in.bharatai.app`. Mika remains the onlin
 
 ## Current result
 This is an audit and integration decision record, not a claim that Open Jarvis, sherpa-onnx, Vosk or PaddleOCR has been copied into the APK. Mika is imported as an agent framework. A minimal user-enabled screen-text reader inspired by Open Jarvis patterns is registered, but it is not an automation agent and is not yet connected to Mika's tool loop.
+
+## Additional free-project review (2026-12-01)
+
+| Project | License / platform fit | Decision for BHARAT AI |
+|---|---|---|
+| `k2-fsa/sherpa-onnx` | Apache-2.0; Android/Kotlin APIs for offline speech recognition and speech synthesis | Preferred single offline speech engine candidate. Do not add the native runtime or model weights until a Hindi model, ABI, model license, download size, RAM and latency are verified on a real target phone. |
+| `PaddlePaddle/PaddleOCR` | Apache-2.0; multilingual OCR toolkit, but upstream is not a drop-in Android SDK | Use as an OCR model/runtime evaluation source. Android packaging, ONNX/runtime compatibility, Hindi accuracy, model/data licenses and APK/download size must be tested before integration. |
+| `shubhambansal500/librescan` | MIT; Flutter scanner app with crop/deskew, multi-page capture, Tesseract OCR and PDF export | Reuse only compatible algorithms/UX ideas after inspecting source and dependencies. Do not import its Flutter app into this native Kotlin/WebView app. |
+| `mux032/quick-browser` | GPL-3.0; separate Android floating browser app | Not selected as a dependency. GPL obligations and separate app architecture make it a poor fit for a fast, small in-app integration. Build the required popup around Android WebView instead, with its own attribution/dependency audit. |
+| Android System WebView | Platform component, not a separate browser app dependency | Preferred embedded browser engine. The popup should be hosted inside BHARAT AI; external Chrome is an explicit fallback only when a portal flow cannot work in WebView. |
+
+## Corrected implementation status
+
+- Mika is more than a task label: `MikaAgentRuntime.kt` invokes the imported Mika `AgentLoop`, with a Cloudflare-backed `ChatModel` and the current tool dispatcher. The WebView tool adapter is still read-only, so this does not yet make Mika a universal form-filling agent.
+- `BharatAccessibilityService` reads the active Chrome accessibility tree only after the user enables and starts it. Its separate overlay is currently a status panel, not a live browser window.
+- `MainActivity` currently launches Chrome through an external intent for portal URLs. The requested in-app floating website popup has not yet been implemented.
+- The current branch's Android CI run for commit `b460e213bcf5dd37c2ea79d649cabbbf328ab649` failed at app Kotlin compilation because `Handler` and `Looper` imports were missing in `BharatAccessibilityService.kt`. The Mika core Kotlin compile and JavaScript syntax check passed. A follow-up import fix has been committed; the next Android CI result must be checked before calling the build green.
+- No candidate project in this audit is represented as fully integrated unless its source, transitive licenses, Android build and device behavior have been verified.
+
+## Reuse policy
+
+Prefer small, native Android libraries or isolated modules with MIT/Apache-2.0 licenses when they genuinely reduce work. Do not add every available repository: duplicate OCR/speech/browser stacks increase APK size, attack surface, maintenance and build failures. Keep one implementation per capability, record upstream commit/version and notices, and add a candidate only after a clean build and a measurable test. Free source code does not make hosted API calls, model hosting, SMS, storage or high-volume operation unlimited or cost-free.
