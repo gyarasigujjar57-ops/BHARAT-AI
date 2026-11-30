@@ -599,7 +599,7 @@ export default {
       return json({ ok: true, aiKeyConfigured: true, aiReady: true, model: activeModel, testReply: reply });
     }
 
-    if (!["/api/chat", "/api/chat/stream"].includes(url.pathname) || request.method !== "POST") {
+    if (!["/api/chat", "/api/chat/stream", "/api/mika/turn"].includes(url.pathname) || request.method !== "POST") {
       return json({ error: "यह API रास्ता उपलब्ध नहीं है।" }, 404);
     }
 
@@ -612,7 +612,7 @@ export default {
     let body;
     try {
       const rawBody = await request.text();
-      if (rawBody.length > 65536) {
+      if (rawBody.length > maxBodyBytes) {
         return json({ error: "अनुरोध बहुत बड़ा है। संदेश छोटा करके दोबारा भेजें।" }, 413);
       }
       body = JSON.parse(rawBody);
@@ -620,7 +620,7 @@ export default {
       return json({ error: "संदेश का डेटा सही नहीं है। दोबारा भेजें।" }, 400);
     }
 
-    let message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
+    if (url.pathname === "/api/mika/turn") return await handleMikaTurn(env, body);\n\n    let message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
     const requestMode = body.mode === "form" ? "form" : "assistant";
     if (requestMode === "form" && !message.startsWith("BHARAT FORM AI MODE:")) {
       message = "BHARAT FORM AI MODE: " + message;
