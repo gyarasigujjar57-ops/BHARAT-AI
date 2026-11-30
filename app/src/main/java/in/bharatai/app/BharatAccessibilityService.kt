@@ -18,6 +18,7 @@ class BharatAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            packageNames = arrayOf(CHROME_PACKAGE)
             notificationTimeout = 250
         }
         instance = this
@@ -74,7 +75,9 @@ class BharatAccessibilityService : AccessibilityService() {
         captureEnabled = false
         lastPageText = ""
         lastForegroundPackage = ""
+        lastCaptureAt = 0L
         pendingFillJson = ""
+        lastFillResult = ""
     }
 
     private fun appendNodeText(node: AccessibilityNodeInfo, out: StringBuilder) {
@@ -94,6 +97,7 @@ class BharatAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        stopBrowserAssist()
         if (instance === this) instance = null
         super.onDestroy()
     }
