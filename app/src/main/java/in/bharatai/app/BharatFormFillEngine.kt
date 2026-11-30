@@ -101,12 +101,11 @@ internal object BharatFormFillEngine {
             val parent = runCatching { node.parent }.getOrNull()
             if (parent != null) {
                 try {
-                    parent.text?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                     parent.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                     for (i in 0 until parent.childCount) {
                         val sibling = parent.getChild(i) ?: continue
                         try {
-                            if (sibling !== node && sibling.isVisibleToUser) {
+                            val siblingEditable = runCatching { sibling.isEditable }.getOrDefault(false)\n                            if (!siblingEditable && sibling.isVisibleToUser) {
                                 sibling.text?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                                 sibling.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                             }
