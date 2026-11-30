@@ -8,6 +8,26 @@ let activeMode = "assistant";
 // One unified BHARAT AI interface. Form intent is detected automatically or
 // set internally by document/portal helper actions; no visible mode switch.
 function setMode(mode) { activeMode = mode === "form" ? "form" : "assistant"; }
+function detectServiceCategory(question) {
+  const q = String(question || "").toLowerCase();
+  if (/\bpan\b|पैन कार्ड/.test(q)) return "pan";
+  if (/e.?mitra|ई.?मित्र/.test(q)) return "emitra";
+  if (/certificate|प्रमाणपत्र|जाति प्रमाण|मूल निवास|आय प्रमाण/.test(q)) return "certificate";
+  if (/recruitment|bharti|भर्ती|नौकरी|आवेदन/.test(q)) return "recruitment";
+  if (/scholarship|छात्रवृत्ति|स्कॉलरशिप/.test(q)) return "scholarship";
+  if (/pension|पेंशन/.test(q)) return "pension";
+  if (/farmer|किसान|कृषि/.test(q)) return "farmer";
+  if (/vehicle|driving licence|ड्राइविंग लाइसेंस|वाहन/.test(q)) return "vehicle";
+  return "other";
+}
+function startNativeServiceTask(question) {
+  if (!window.BharatAgent?.startServiceTask) return null;
+  try {
+    return JSON.parse(window.BharatAgent.startServiceTask(
+      detectServiceCategory(question), String(question || "").slice(0, 240)
+    ));
+  } catch (_) { return null; }
+}
 function detectRequestMode(question) {
   const q = String(question || "").toLowerCase();
   const formTerms = [
@@ -233,6 +253,8 @@ function likelyNeedsLiveSearch(message) {
 
 async function ask(question) {
   hideWelcome();
+  const requestMode = detectRequestMode(question);
+  if (requestMode === "form") startNativeServiceTask(question);
   const history = getHistory();
   addMessage(question, "user");
   const reply = addMessage("", "bot");
@@ -518,6 +540,7 @@ function bindQuickPrompts() {
 bindQuickPrompts();
 document.querySelector("#reset").addEventListener("click", () => {
   if (send.disabled) return;
+  try { window.BharatAgent?.stopServiceTask?.(); } catch (_) {}
   chat.querySelectorAll(".message").forEach(message => message.remove());
   const welcome = document.querySelector("#welcome");
   if (welcome) welcome.hidden = false;
