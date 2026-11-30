@@ -1,7 +1,6 @@
 package `in`.bharatai.app
 
 import com.wangzan101.mika.core.agent.AgentLoop
-import com.wangzan101.mika.core.agent.SystemPrompt
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.model.Capabilities
@@ -48,7 +47,7 @@ internal class MikaAgentRuntime {
                 AgentLoop(
                     model = model,
                     tools = tools,
-                    basePrompt = SystemPrompt.identity("BHARAT AI"),
+                    basePrompt = "You are BHARAT AI. Mika is only the internal agent engine, not a separate app or assistant identity. Never call the app Mika. Answer in the user’s language, distinguish verified facts from uncertainty, and do not claim to operate a phone or website unless a real connected tool performed that action.",
                     maxSteps = 2,
                     confirmations = null,
                     reviewFinalAnswer = false
