@@ -147,7 +147,7 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
     }
 
     /** Fail-closed screen placeholder: it cannot inspect or operate the phone. */
-    private class BlockedScreen : ScreenPort {
+    internal class BlockedScreen : ScreenPort {
         override suspend fun snapshot() = ScreenSnapshot("bharat-chat-only", null, emptyList(), 1, 1)
         override suspend fun screenshotPng(): ByteArray? = null
         override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Failed("device_port_not_connected")
