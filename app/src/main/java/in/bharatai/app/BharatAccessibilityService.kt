@@ -38,7 +38,11 @@ class BharatAccessibilityService : AccessibilityService() {
                 .take(MAX_CAPTURE_CHARS)
             lastForegroundPackage = packageName
             lastPageText = text
-            lastCaptureAt = now
+            val queuedFields = pendingFillJson
+            if (queuedFields.isNotBlank()) {
+                pendingFillJson = ""
+                lastFillResult = BharatFormFillEngine.fill(root, queuedFields)
+            }
         } finally {
             root.recycle()
         }
@@ -50,26 +54,27 @@ class BharatAccessibilityService : AccessibilityService() {
     fun readActiveWindowText(): String =
         if (captureEnabled && lastForegroundPackage == CHROME_PACKAGE) lastPageText else ""
 
-    /** Fill only uniquely label-matched visible text inputs after a user action. */
-    fun fillVisibleChromeFields(fieldsJson: String): String {
+    /** Queue a reviewed fill; execution waits until the user returns to Chrome. */
+    fun queueChromeFields(fieldsJson: String): String {
         if (!captureEnabled) return """{"ok":false,"error":"browser_assist_not_enabled"}"""
-        val root = rootInActiveWindow ?: return """{"ok":false,"error":"no_active_window"}"""
-        return try {
-            if (root.packageName?.toString() != CHROME_PACKAGE) {
-                """{"ok":false,"error":"chrome_not_foreground"}"""
-            } else {
-                BharatFormFillEngine.fill(root, fieldsJson)
-            }
-        } finally {
-            root.recycle()
+        if (fieldsJson.isBlank() || fieldsJson.length > 20000) {
+            return """{"ok":false,"error":"invalid_fields"}"""
         }
+        pendingFillJson = fieldsJson
+        lastFillResult = ""
+        return """{"ok":true,"queued":true,"message":"Return to Chrome to fill visible fields"}"""
     }
+
+    fun readLastFillResult(): String = lastFillResult
+
+
 
     /** Stop capture and immediately clear the transient page snapshot. */
     fun stopBrowserAssist() {
         captureEnabled = false
         lastPageText = ""
         lastForegroundPackage = ""
+        pendingFillJson = ""
     }
 
     private fun appendNodeText(node: AccessibilityNodeInfo, out: StringBuilder) {
@@ -100,6 +105,8 @@ class BharatAccessibilityService : AccessibilityService() {
         @Volatile private var lastPageText = ""
         @Volatile private var lastForegroundPackage = ""
         @Volatile private var lastCaptureAt = 0L
+        @Volatile private var pendingFillJson = ""
+        @Volatile private var lastFillResult = ""
 
         @Volatile var instance: BharatAccessibilityService? = null
             private set
@@ -116,6 +123,7 @@ class BharatAccessibilityService : AccessibilityService() {
                 captureEnabled = false
                 lastPageText = ""
                 lastForegroundPackage = ""
+                pendingFillJson = ""
             }
         }
     }
