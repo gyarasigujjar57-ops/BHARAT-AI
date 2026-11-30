@@ -1,4 +1,4 @@
-package in.bharatai.app
+package `in`.bharatai.app
 
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
