@@ -63,3 +63,8 @@ A successful APK compile is not proof that a real application can be completed. 
 - Local browser OCR uses PDF.js text extraction first and Tesseract.js `eng+hin` for scanned pages; the current UI permits up to 10 files, 20 MB each and 50 pages per PDF. The user must review extracted text. A maximum of 30,000 characters is inserted into a chat request at a time.
 - The overlay and Chrome integration are a general page-reading foundation, not a guarantee that every government portal exposes accessible labels or permits automation. Canvas-rendered controls, inaccessible custom widgets, login walls, site changes and anti-bot protections require manual handling or a separately tested adapter.
 - No real government portal end-to-end test or physical-device verification is claimed by this implementation. The APK build workflow must pass before distributing a build.
+
+
+## Android CI
+
+The Android APK workflow no longer cancels an in-progress build merely because another commit is pushed. This keeps the final branch build from being cancelled by rapid sequential commits.
