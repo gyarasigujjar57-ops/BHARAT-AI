@@ -1,7 +1,7 @@
 name: Build BHARAT AI APK
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'integration/**']
   workflow_dispatch:
 permissions:
   contents: read
