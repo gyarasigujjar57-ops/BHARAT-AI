@@ -40,10 +40,7 @@ class BharatAccessibilityService : AccessibilityService() {
             lastForegroundPackage = packageName
             lastPageText = text
             val queuedFields = pendingFillJson
-            if (queuedFields.isNotBlank()) {
-                pendingFillJson = ""
-                lastFillResult = BharatFormFillEngine.fill(root, queuedFields)
-            }
+            if (queuedFields.isNotBlank()) processQueuedFill(root, queuedFields)
         } finally {
             root.recycle()
         }
@@ -55,13 +52,69 @@ class BharatAccessibilityService : AccessibilityService() {
     fun readActiveWindowText(): String =
         if (captureEnabled && lastForegroundPackage == CHROME_PACKAGE) lastPageText else ""
 
+    private fun processQueuedFill(root: AccessibilityNodeInfo, queuedFields: String) {
+        val result = runCatching {
+            BharatFormFillEngine.fill(root, queuedFields)
+        }.getOrElse {
+            JSONObject().put("ok", false).put("error", "fill_failed").toString()
+        }
+        val parsed = runCatching { JSONObject(result) }.getOrNull() ?: return
+        val resultItems = parsed.optJSONArray("results") ?: JSONArray()
+        for (i in 0 until resultItems.length()) {
+            val item = resultItems.optJSONObject(i) ?: continue
+            val label = item.optString("label")
+            val status = item.optString("status")
+            if (label.isNotBlank()) cumulativeFillResults[label] = status
+        }
+        pendingFillAttempts++
+        val original = runCatching { JSONArray(pendingOriginalFields) }.getOrNull() ?: JSONArray()
+        val remaining = JSONArray()
+        for (i in 0 until original.length()) {
+            val field = original.optJSONObject(i) ?: continue
+            val label = field.optString("label")
+            if (cumulativeFillResults[label] == "not_found") remaining.put(field)
+        }
+        if (remaining.length() > 0 && pendingFillAttempts < MAX_FILL_RETRIES) {
+            pendingFillJson = remaining.toString()
+            return
+        }
+        val finalResults = JSONArray()
+        var filledCount = 0
+        for (i in 0 until original.length()) {
+            val field = original.optJSONObject(i) ?: continue
+            val label = field.optString("label")
+            val status = cumulativeFillResults[label] ?: "not_found"
+            if (status == "filled") filledCount++
+            finalResults.put(JSONObject().put("label", label).put("status", status))
+        }
+        lastFillResult = JSONObject()
+            .put("ok", true)
+            .put("filled", filledCount)
+            .put("requested", original.length())
+            .put("results", finalResults)
+            .put("submit_performed", false)
+            .toString()
+        pendingFillJson = ""
+        pendingOriginalFields = ""
+        pendingFillAttempts = 0
+        cumulativeFillResults.clear()
+    }
+
     /** Queue a reviewed fill; execution waits until the user returns to Chrome. */
     fun queueChromeFields(fieldsJson: String): String {
         if (!captureEnabled) return """{"ok":false,"error":"browser_assist_not_enabled"}"""
         if (fieldsJson.isBlank() || fieldsJson.length > 20000) {
             return """{"ok":false,"error":"invalid_fields"}"""
         }
+        val parsed = runCatching { JSONArray(fieldsJson) }.getOrNull()
+            ?: return """{"ok":false,"error":"invalid_fields"}"""
+        if (parsed.length() == 0 || parsed.length() > 40) {
+            return """{"ok":false,"error":"invalid_fields"}"""
+        }
         pendingFillJson = fieldsJson
+        pendingOriginalFields = fieldsJson
+        pendingFillAttempts = 0
+        cumulativeFillResults.clear()
         lastFillResult = ""
         return """{"ok":true,"queued":true,"message":"Return to Chrome to fill visible fields"}"""
     }
@@ -110,6 +163,10 @@ class BharatAccessibilityService : AccessibilityService() {
         @Volatile private var lastForegroundPackage = ""
         @Volatile private var lastCaptureAt = 0L
         @Volatile private var pendingFillJson = ""
+        @Volatile private var pendingOriginalFields = ""
+        @Volatile private var pendingFillAttempts = 0
+        private const val MAX_FILL_RETRIES = 5
+        private val cumulativeFillResults = mutableMapOf<String, String>()
         @Volatile private var lastFillResult = ""
 
         @Volatile var instance: BharatAccessibilityService? = null
@@ -128,6 +185,10 @@ class BharatAccessibilityService : AccessibilityService() {
                 lastPageText = ""
                 lastForegroundPackage = ""
                 pendingFillJson = ""
+                pendingOriginalFields = ""
+                pendingFillAttempts = 0
+                cumulativeFillResults.clear()
+                lastFillResult = ""
             }
         }
     }
