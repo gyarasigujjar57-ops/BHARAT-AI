@@ -105,7 +105,8 @@ internal object BharatFormFillEngine {
                     for (i in 0 until parent.childCount) {
                         val sibling = parent.getChild(i) ?: continue
                         try {
-                            val siblingEditable = runCatching { sibling.isEditable }.getOrDefault(false)\n                            if (!siblingEditable && sibling.isVisibleToUser) {
+                            val siblingEditable = runCatching { sibling.isEditable }.getOrDefault(false)
+                            if (!siblingEditable && sibling.isVisibleToUser) {
                                 sibling.text?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                                 sibling.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
                             }
