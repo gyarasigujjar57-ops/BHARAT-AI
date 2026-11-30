@@ -182,3 +182,26 @@
 .form-fill-review ul { margin:8px 0 12px; padding-left:20px; font-size:13px; overflow-wrap:anywhere; }
 .form-fill-review button { border:1px solid #cbd5e1; border-radius:9px; padding:10px 12px; background:#fff; color:#17212f; font:inherit; }
 .form-fill-review button:disabled { opacity:.55; }
+
+
+/* Upper-corner Offline Agent: separate workspace, same BHARAT AI app. */
+.offline-agent-toggle{flex:0 0 auto;max-width:132px;padding:8px 10px;border:1px solid #cbd9d0;border-radius:18px;background:#f4faf6;color:#20583a;font-size:11px;font-weight:700;white-space:nowrap}
+.offline-agent-panel{position:absolute;z-index:24;top:66px;right:10px;width:min(340px,calc(100vw - 20px));max-height:min(72vh,600px);display:flex;flex-direction:column;gap:10px;padding:13px;border:1px solid #d6e2d9;border-radius:16px;background:#fff;box-shadow:0 14px 38px rgba(18,44,28,.2);color:#17251d}
+.offline-agent-panel[hidden]{display:none}
+.offline-agent-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.offline-agent-head strong{display:block;font-size:15px}
+.offline-agent-head small{display:block;margin-top:2px;color:#65766b;font-size:10px}
+.offline-agent-head>button{width:32px;height:32px;border:0;border-radius:50%;background:#f1f5f2;color:#263b2d;font-size:22px}
+.offline-agent-status{margin:0;padding:8px 9px;border-radius:9px;background:#f3f8f4;color:#425b49;font-size:11px;line-height:1.5}
+.offline-agent-messages{min-height:76px;max-height:230px;overflow:auto;padding:4px 1px}
+.offline-agent-intro{margin:0;color:#66746a;font-size:12px;line-height:1.5}
+.offline-message{max-width:92%;margin:7px 0;padding:8px 10px;border-radius:11px;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.offline-message.user{margin-left:auto;background:#edf5ef;color:#214a30}
+.offline-message.agent{margin-right:auto;background:#f5f6f7;color:#29333d}
+.offline-agent-form{display:flex;gap:7px}
+.offline-agent-form input{min-width:0;flex:1;padding:10px;border:1px solid #d5ded7;border-radius:10px;font:inherit;font-size:12px}
+.offline-agent-form button{padding:9px 12px;border:1px solid #b8d0bf;border-radius:10px;background:#eef7f0;color:#245536;font:inherit;font-size:12px;font-weight:600}
+.offline-agent-examples{display:flex;flex-wrap:wrap;gap:6px}
+.offline-agent-examples button{padding:6px 9px;border:1px solid #e0e7e2;border-radius:15px;background:#fff;color:#405448;font-size:10px}
+.offline-agent-warning{margin:0;color:#7b6550;font-size:10px;line-height:1.45}
+@media(max-width:380px){.offline-agent-toggle{max-width:108px;padding:7px 8px;font-size:10px}.offline-agent-panel{right:7px;width:calc(100vw - 14px)}}
