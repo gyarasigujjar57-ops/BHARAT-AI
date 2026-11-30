@@ -172,7 +172,7 @@ function renderMarkdown(element, markdown) {
 
 // Read the real token stream from the backend; no simulated typing.
 function renderAnswerWithFill(element, answer) {
-  const match = String(answer || "").match(/\\[\\[BHARAT_FORM_FILL\\]\\]([\\s\\S]*?)\\[\\[\\/BHARAT_FORM_FILL\\]\\]/i);
+  const match = String(answer || "").match(/\[\[BHARAT_FORM_FILL\]\]([\s\S]*?)\[\[\/BHARAT_FORM_FILL\]\]/i);
   const cleanAnswer = match ? String(answer).replace(match[0], "").trim() : String(answer || "");
   renderMarkdown(element, cleanAnswer);
   if (!match) return;
