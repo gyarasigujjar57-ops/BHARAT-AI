@@ -137,3 +137,5 @@
 
 /* Compact live activity indicator shown inside the assistant bubble. */
 .live-activity{display:flex;align-items:center;gap:7px;margin:0 0 7px;color:#718078;font-size:11px;line-height:1.35;font-weight:600}.live-activity:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#16834b;box-shadow:0 0 0 3px rgba(22,131,75,.10);animation:livePulse 1.1s ease-in-out infinite}@keyframes livePulse{50%{opacity:.35;transform:scale(.8)}}.live-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.composer>#attachDocs{background:#fff;color:#267447;border:1px solid #dce5de;font-size:22px;font-weight:500}
