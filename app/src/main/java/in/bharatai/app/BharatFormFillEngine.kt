@@ -70,6 +70,25 @@ internal object BharatFormFillEngine {
                     field.value
                 )
             }
+            if (field.value == "__CHECKED__" || field.value == "__UNCHECKED__") {
+                if (!candidate.node.isCheckable) {
+                    results.put(result(field.label, "not_a_checkbox"))
+                    return@forEach
+                }
+                val desired = field.value == "__CHECKED__"
+                val success = runCatching {
+                    candidate.node.refresh()
+                    if (candidate.node.isChecked == desired) true
+                    else candidate.node.performAction(AccessibilityNodeInfo.ACTION_CLICK) &&
+                        candidate.node.isChecked == desired
+                }.getOrDefault(false)
+                if (success) {
+                    used += index
+                    filled++
+                    results.put(result(field.label, "filled"))
+                } else results.put(result(field.label, "failed"))
+                return@forEach
+            }
             val success = runCatching {
                 candidate.node.refresh()
                 candidate.node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
@@ -97,8 +116,10 @@ internal object BharatFormFillEngine {
         if (!node.isVisibleToUser) return
         val editable = runCatching { node.isEditable }.getOrDefault(false) ||
             node.className?.toString()?.contains("EditText", ignoreCase = true) == true
-        if (editable && !node.isPassword) {
+        val checkable = runCatching { node.isCheckable }.getOrDefault(false)
+        if ((editable && !node.isPassword) || checkable) {
             val labels = linkedSetOf<String>()
+            node.text?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
             if (Build.VERSION.SDK_INT >= 26) {
                 node.hintText?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
             }
@@ -121,7 +142,7 @@ internal object BharatFormFillEngine {
                     }
                 } finally { parent.recycle() }
             }
-            if (labels.isNotEmpty()) {
+            if (labels.isNotEmpty() && (checkable || (editable && !node.isPassword))) {
                 out += Candidate(AccessibilityNodeInfo.obtain(node), labels)
             }
         }
