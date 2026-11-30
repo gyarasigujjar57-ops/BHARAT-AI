@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         toolbar.addView(closeButton, LinearLayout.LayoutParams(dp(42), dp(44)))
 
         val addressBar = EditText(this).apply {
-            singleLine = true
+            setSingleLine(true)
             textSize = 12f
             hint = "https:// सरकारी वेबसाइट"
             setTextColor(Color.rgb(35, 48, 64))
