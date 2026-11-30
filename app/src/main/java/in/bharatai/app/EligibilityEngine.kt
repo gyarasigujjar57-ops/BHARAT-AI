@@ -2,6 +2,7 @@ package `in`.bharatai.app
 
 import java.util.Calendar
 import java.util.Locale
+import java.net.URI
 
 /**
  * Deterministic eligibility evaluator. It contains NO hard-coded recruitment limits:
@@ -48,8 +49,10 @@ internal object EligibilityEngine {
     fun evaluate(candidate: Candidate, rules: VerifiedRules, nowMillis: Long = System.currentTimeMillis()): Report {
         val checks = mutableListOf<Check>()
         val missing = mutableListOf<String>()
-        if (!rules.officialSourceUrl.startsWith("https://") ||
-            !(rules.officialSourceUrl.contains(".gov.in") || rules.officialSourceUrl.contains(".nic.in"))) {
+        val host = runCatching { URI(rules.officialSourceUrl).host?.lowercase(Locale.ROOT) }.getOrNull()
+        val officialHost = host == "gov.in" || host?.endsWith(".gov.in") == true ||
+            host == "nic.in" || host?.endsWith(".nic.in") == true
+        if (!rules.officialSourceUrl.startsWith("https://") || !officialHost) {
             checks += Check("आधिकारिक स्रोत", Decision.UNKNOWN, "सरकारी अधिसूचना का सत्यापित HTTPS स्रोत उपलब्ध नहीं है।")
         } else {
             checks += Check("आधिकारिक स्रोत", Decision.ELIGIBLE, "नियम दिए गए आधिकारिक स्रोत से लिए गए हैं; आवेदन से पहले मूल अधिसूचना मिलाएँ।")
