@@ -302,7 +302,7 @@ class BharatAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val CHROME_PACKAGE = "com.android.chrome"
-        private const val MAX_CAPTURE_CHARS = 12000
+        private const val MAX_CAPTURE_CHARS = 30000
         @Volatile private var captureEnabled = false
         @Volatile private var lastPageText = ""
         @Volatile private var lastForegroundPackage = ""
