@@ -50,3 +50,16 @@ Added in this change: deterministic eligibility evaluator that accepts externall
 Still missing: production multilingual OCR integration, official notice parser/source registry, tested per-portal adapters, safe autofill and reread verification, draggable overlay, full Android Accessibility workflow, Firebase auth/sync, verified temporary-data deletion, and end-to-end testing against real portals.
 
 A successful APK compile is not proof that a real application can be completed. Each supported portal needs repeatable test cases and explicit acceptance results.
+
+
+## Live form reading and assisted actions (implementation status)
+
+- The Android AccessibilityService is user-enabled and restricted to the Chrome package. It captures visible accessibility-tree text only while the user has explicitly enabled browser assistance.
+- A movable, collapsible `TYPE_ACCESSIBILITY_OVERLAY` panel is shown during the assisted session. It can display the latest short Mika explanation/status and can stop the session.
+- Chrome snapshots are held in memory and shared with Mika only when the user presses the one-time page-sharing control. The UI clears the local snapshot after sending or when assistance is stopped.
+- The form review panel lets the user edit proposed text values and toggle ordinary checkbox proposals before queuing them.
+- The Android form engine matches visible labels conservatively. It can set uniquely matched editable text fields and click uniquely matched ordinary checkboxes to the reviewed checked/unchecked state. It refuses ambiguous matches and blocks password, OTP, CAPTCHA, PIN, payment, bank credentials, consent, terms, declaration, eligibility certification, confirmation and submit gates.
+- Dropdowns, date pickers, radio groups, file uploads, signatures, CAPTCHA, OTP, payment, legal declarations and final submission remain user-controlled and are explained as manual steps.
+- Local browser OCR uses PDF.js text extraction first and Tesseract.js `eng+hin` for scanned pages; the current UI permits up to 10 files, 20 MB each and 50 pages per PDF. The user must review extracted text. A maximum of 30,000 characters is inserted into a chat request at a time.
+- The overlay and Chrome integration are a general page-reading foundation, not a guarantee that every government portal exposes accessible labels or permits automation. Canvas-rendered controls, inaccessible custom widgets, login walls, site changes and anti-bot protections require manual handling or a separately tested adapter.
+- No real government portal end-to-end test or physical-device verification is claimed by this implementation. The APK build workflow must pass before distributing a build.
