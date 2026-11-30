@@ -13,6 +13,8 @@ window.onMikaReply = (requestId, ok, answer) => {
   if (!pending) return;
   mikaPendingReplies.delete(String(requestId));
   clearTimeout(pending.timer);
+  const overlayText = String(answer || "").replace(/\\[\\[BHARAT_FORM_FILL\\]\\][\\s\\S]*?\\[\\[\\/BHARAT_FORM_FILL\\]\\]/gi, "").replace(/\\s+/g, " ").trim().slice(0, 240);
+  try { window.BharatAgent?.updateFormOverlayStatus?.(ok ? "BHARAT AI: " + overlayText : "BHARAT AI: " + overlayText); } catch (_) {}
   if (ok) pending.resolve(String(answer || ""));
   else pending.reject(new Error(String(answer || "Mika Agent अनुरोध पूरा नहीं कर पाया।")));
 };
