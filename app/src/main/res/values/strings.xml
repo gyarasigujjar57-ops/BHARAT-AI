@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bharat_accessibility_description">BHARAT AI can read visible screen text only while you enable this service. It does not tap, type, submit forms, or monitor in the background.</string>
+</resources>
