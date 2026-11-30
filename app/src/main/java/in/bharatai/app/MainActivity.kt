@@ -29,6 +29,7 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private var web: WebView? = null
     private var agentBrowser: WebView? = null
+    private var browserPopup: View? = null
     private var readOnlyWebPort: MikaReadOnlyWebPort? = null
     private var agentBridge: BharatAgentJsBridge? = null
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -121,6 +122,7 @@ class MainActivity : Activity() {
             rightMargin = dp(10)
         }
         root.addView(popup, popupParams)
+        browserPopup = popup
 
         var popupMinimized = false
         browserTitle.setOnClickListener {
@@ -148,7 +150,7 @@ class MainActivity : Activity() {
                 addressBar.error = "केवल पूरा HTTPS लिंक खोलें"
             }
         }
-        toolbar.setOnTouchListener(object : View.OnTouchListener {
+        browserTitle.setOnTouchListener(object : View.OnTouchListener {
             var downX = 0f
             var downY = 0f
             var startLeft = 0
@@ -169,7 +171,17 @@ class MainActivity : Activity() {
                         popup.layoutParams = popupParams
                         return true
                     }
-                    MotionEvent.ACTION_UP -> return true
+                    MotionEvent.ACTION_UP -> {
+                        if (kotlin.math.abs(event.rawX - downX) < dp(6) && kotlin.math.abs(event.rawY - downY) < dp(6)) {
+                            popupMinimized = !popupMinimized
+                            addressRow.visibility = if (popupMinimized) View.GONE else View.VISIBLE
+                            agentPage.visibility = if (popupMinimized) View.GONE else View.VISIBLE
+                            resizeHandle.visibility = if (popupMinimized) View.GONE else View.VISIBLE
+                            popup.layoutParams = popup.layoutParams.apply { height = if (popupMinimized) dp(54) else dp(470) }
+                            browserTitle.text = if (popupMinimized) "BHARAT AI · Browser (वापस खोलें)" else "BHARAT AI · LIVE BROWSER"
+                        }
+                        return true
+                    }
                 }
                 return false
             }
@@ -214,6 +226,31 @@ class MainActivity : Activity() {
             }
         }
         readOnlyWebPort = readOnlyPort
+        agentPage.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: WebChromeClient.FileChooserParams?
+            ): Boolean {
+                this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                this@MainActivity.fileChooserCallback = filePathCallback ?: return false
+                return try {
+                    val chooser = fileChooserParams?.createIntent()
+                        ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        }
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivityForResult(chooser, REQUEST_FILE_CHOOSER)
+                    true
+                } catch (_: Exception) {
+                    this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                    this@MainActivity.fileChooserCallback = null
+                    false
+                }
+            }
+        }
         browser.setBackgroundColor(Color.WHITE)
         browser.settings.apply {
             javaScriptEnabled = true
@@ -309,10 +346,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android; retained for compatibility with the current Activity shell")
     override fun onBackPressed() {
         val agentPage = agentBrowser
-        if (agentPage?.visibility == View.VISIBLE) {
+        if (agentPage?.visibility == View.VISIBLE && agentPage.canGoBack()) {
+            agentPage.goBack()
+        } else if (agentPage?.visibility == View.VISIBLE) {
             agentPage.stopLoading()
             agentPage.loadUrl("about:blank")
             agentPage.visibility = View.GONE
+            browserPopup?.visibility = View.GONE
             web?.visibility = View.VISIBLE
         } else {
             val browser = web
@@ -329,6 +369,7 @@ class MainActivity : Activity() {
         web = null
         agentBrowser?.destroy()
         agentBrowser = null
+        browserPopup = null
         readOnlyWebPort = null
         super.onDestroy()
     }
