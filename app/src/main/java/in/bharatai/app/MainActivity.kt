@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
 import android.webkit.WebChromeClient
@@ -100,7 +101,9 @@ class MainActivity : Activity() {
         val bridge = BharatAgentJsBridge(
             tasks = BharatAgentRuntime(),
             mika = MikaAgentRuntime(readOnlyPort)
-        ) { requestId, success, answer ->
+        , onOpenAccessibilitySettings = {
+            runOnUiThread { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }) { requestId, success, answer ->
             runOnUiThread {
                 val id = JSONObject.quote(requestId)
                 val result = JSONObject.quote(answer)
