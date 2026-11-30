@@ -100,8 +100,8 @@ class MainActivity : Activity() {
 
         val bridge = BharatAgentJsBridge(
             tasks = BharatAgentRuntime(),
-            mika = MikaAgentRuntime(readOnlyPort)
-        , onOpenAccessibilitySettings = {
+            mika = MikaAgentRuntime(readOnlyPort),
+            onOpenAccessibilitySettings = {
             runOnUiThread { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }) { requestId, success, answer ->
             runOnUiThread {
