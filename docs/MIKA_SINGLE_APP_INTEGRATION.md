@@ -51,13 +51,24 @@ Before copying any Mika source file, verify the exact upstream LICENSE, NOTICE, 
 - APK build and regression tests pass before changes are merged.
 
 
-## Latest implementation update (2026-11-30)
-- Enabled the Kotlin Android Gradle plugin in the existing `:app` module (Kotlin 2.1.20); this does not create another Android module or application.
-- Migrated the existing `MainActivity` from Java to Kotlin while preserving its WebView asset loading, light system bars, back navigation, and single launcher activity.
-- Preserved `namespace` and `applicationId` as `in.bharatai.app`, minSdk 23, compileSdk 35, and the existing BHARAT AI web UI/Worker path.
-- Enabled the APK workflow on `integration/**` pushes so this integration branch can be built by GitHub Actions.
-- This is Kotlin groundwork only. The Mika AgentLoop, web tools, and Android action adapters are NOT yet integrated, and no successful APK build has yet been verified.
+## Current implementation status (2026-11-30)
 
+- Mika upstream source is pinned at `5ffbe5a8aa5843b2e56e81077c1cebd8a425909f` and imported under `third_party/mika-core` as a JVM library; license and third-party notices are retained.
+- BHARAT AI remains the only Android app: `applicationId in.bharatai.app`, one launcher Activity, existing BHARAT AI WebView UI.
+- `MikaAgentRuntime.kt` instantiates Mika's real `AgentLoop` and sends model requests through the existing Cloudflare Worker endpoint. The latest Android debug APK compiled successfully on 2026-11-30 and was uploaded as a GitHub Actions artifact.
+- The current runtime is still a restricted integration, not a complete Mika feature port: the screen port deliberately fails closed, the web port is not connected, model tool calling/vision are disabled, and the runtime does not yet expose Mika's full memory, browser, phone, sandbox, or automation capabilities.
+- A successful Gradle compile proves source compatibility and APK packaging only. It does not prove a working on-device chat round-trip, portal reading, or form automation. Those require device and backend tests.
+
+## Remaining Mika integration gates
+
+1. Verify the APK installs and launches on a real Android device without replacing the BHARAT AI identity.
+2. Verify a real prompt/response round-trip through Mika AgentLoop -> Cloudflare Worker -> configured model -> app chat.
+3. Implement a safe WebView-backed page observation adapter before enabling browser tools. Do not expose write actions until origin allowlists, action verification, and user confirmation gates are tested.
+4. Keep phone-wide screen access disabled until a separately reviewed Android accessibility/permission implementation exists.
+5. Add regression tests for cancellation, network errors, empty/malformed SSE, timeouts, and user-controlled irreversible actions.
+6. Run the Mika core unit tests in CI before producing the APK artifact.
+
+No claim of full Mika capability integration or all-India service automation should be made until these gates pass.
 ## Agent-core feasibility result
 - Mika's `AgentLoop.kt` is a substantial orchestration class (about 46 KB) with direct dependencies on the model interface, tool dispatcher, action executor, safety gates, screen observation, knowledge/memory stores, run events, and verification.
 - Mika's web tool group requires a non-null `ToolContext.web` implementation plus Mika's screen-family/snapshot protocol. BHARAT AI currently has a WebView shell and a Cloudflare chat endpoint, not those interfaces.
