@@ -3,6 +3,8 @@ name: BHARAT AI OSS integration checks
 on:
   push:
     branches: [integrate-existing-oss-tools]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
