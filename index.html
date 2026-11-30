@@ -9,6 +9,7 @@
 <div class="app">
 <header class="topbar">
   <div class="brandmark">भा</div><div class="brandtext"><strong>BHARAT AI</strong><button id="connection" class="connection" type="button" aria-live="polite">AI कनेक्शन जाँचें</button></div>
+  <button id="offlineAgentToggle" class="offline-agent-toggle" type="button" aria-expanded="false" aria-controls="offlineAgentPanel">◉ Offline Agent</button>
   <button id="reset" class="newchat" aria-label="नई चैट" title="नई चैट">＋</button>
   <button id="menuToggle" class="menu-toggle" aria-label="अधिक विकल्प" aria-expanded="false" title="अधिक विकल्प">⋮</button>
 </header>
@@ -19,6 +20,27 @@
   <button type="button" data-menu-action="settings">⚙ Settings</button>
   <button type="button" data-menu-action="help">ⓘ Help और Privacy</button>
 </div>
+<section id="offlineAgentPanel" class="offline-agent-panel" hidden aria-label="अलग Offline Agent workspace">
+  <div class="offline-agent-head">
+    <div><strong>Offline Agent</strong><small>अलग local workspace · Mika Online से अलग</small></div>
+    <button id="offlineAgentClose" type="button" aria-label="बंद करें">×</button>
+  </div>
+  <p id="offlineAgentStatus" class="offline-agent-status">स्थानीय runtime की स्थिति जाँची जा रही है…</p>
+  <div id="offlineAgentMessages" class="offline-agent-messages" aria-live="polite">
+    <p class="offline-agent-intro">यह workspace इंटरनेट request नहीं भेजता। अभी समय, तारीख, साधारण गणना और अस्थायी नोट उपलब्ध हैं।</p>
+  </div>
+  <form id="offlineAgentForm" class="offline-agent-form">
+    <input id="offlineAgentInput" type="text" maxlength="500" autocomplete="off" placeholder="Offline command लिखें…" aria-label="Offline command">
+    <button type="submit">चलाएँ</button>
+  </form>
+  <div class="offline-agent-examples">
+    <button type="button" data-offline-command="समय बताओ">समय</button>
+    <button type="button" data-offline-command="आज की तारीख बताओ">तारीख</button>
+    <button type="button" data-offline-command="25 + 17">गणना</button>
+    <button type="button" data-offline-command="नोट दिखाओ">नोट</button>
+  </div>
+  <p class="offline-agent-warning">ध्यान दें: local AI model, offline voice और दूसरे ऐप्स का phone control अभी जुड़े नहीं हैं। यह शुरुआती offline command engine है, पूर्ण offline AI नहीं।</p>
+</section>
 <section id="utilityPanel" class="utility-panel" hidden aria-live="polite">
   <div class="utility-head"><strong id="utilityTitle">BHARAT AI</strong><button id="utilityClose" type="button" aria-label="बंद करें">×</button></div>
   <div id="utilityContent" class="utility-content"></div>
