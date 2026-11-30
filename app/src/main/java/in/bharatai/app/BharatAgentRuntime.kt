@@ -101,7 +101,7 @@ internal class BharatAgentJsBridge(
     @JavascriptInterface
     fun runMikaChat(requestId: String?, question: String?, historyJson: String?, pageText: String?): String {
         val id = requestId.orEmpty().take(100)
-        val prompt = question.orEmpty().take(4000)
+        val prompt = question.orEmpty().take(30000)
         val history = historyJson.orEmpty().take(48000)
         val page = pageText.orEmpty().take(12000)
         if (id.isBlank() || prompt.isBlank()) return "invalid"
