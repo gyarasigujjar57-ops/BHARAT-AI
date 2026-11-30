@@ -38,11 +38,18 @@ internal class BharatAgentRuntime {
 internal class BharatAgentJsBridge(
     private val tasks: BharatAgentRuntime,
     private val mika: MikaAgentRuntime,
+    private val offlineAgent: OfflineAgentRuntime,
     private val onOpenAccessibilitySettings: () -> Unit,
     private val onOpenChromeUrl: (String) -> Unit,
     private val onMikaReply: (String, Boolean, String) -> Unit
 ) {
     private val executor = Executors.newSingleThreadExecutor()
+
+    @JavascriptInterface
+    fun getOfflineAgentStatus(): String = offlineAgent.status()
+
+    @JavascriptInterface
+    fun runOfflineAgentCommand(command: String?): String = offlineAgent.execute(command)
 
     @JavascriptInterface
     fun startServiceTask(category: String?, summary: String?): String =
