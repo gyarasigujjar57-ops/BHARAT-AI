@@ -93,6 +93,12 @@ internal class BharatAgentJsBridge(
         BharatAccessibilityService.instance?.readLastFillResult().orEmpty()
 
     @JavascriptInterface
+    fun updateFormOverlayStatus(message: String?): String {
+        BharatAccessibilityService.instance?.updateAssistOverlayFromApp(message.orEmpty().take(300))
+        return "updated"
+    }
+
+    @JavascriptInterface
     fun stopChromePageRead(): String {
         BharatAccessibilityService.stopBrowserAssist()
         return "stopped"
