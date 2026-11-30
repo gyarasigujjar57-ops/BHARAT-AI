@@ -613,6 +613,24 @@ document.querySelector("#closeDocs")?.addEventListener("click", () => {
   if (panel) panel.hidden = true;
 });
 
+document.querySelector("#clearTemporaryFormData")?.addEventListener("click", () => {
+  const ocrText = document.querySelector("#ocrText");
+  const filePicker = document.querySelector("#formDocs");
+  if (ocrText) ocrText.value = "";
+  if (filePicker) filePicker.value = "";
+  const ocrToChat = document.querySelector("#ocrToChat");
+  const copyOcr = document.querySelector("#copyOcr");
+  if (ocrToChat) ocrToChat.disabled = true;
+  if (copyOcr) copyOcr.disabled = true;
+  if (input.value.includes("दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट")) {
+    input.value = input.value.split("दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट")[0].trim();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  includeChromePageNext = false;
+  try { window.BharatAgent?.stopChromePageRead?.(); } catch (_) {}
+  setOcrStatus("इस डिवाइस के OCR बॉक्स, चुनी गई फाइलों और अस्थायी Chrome पेज टेक्स्ट को साफ किया गया। पहले भेजे गए चैट संदेश या सर्वर लॉग इससे नहीं मिटते।");
+});
+
 document.querySelector("#startForm")?.addEventListener("click", () => {
   if (send.disabled) return;
   const name = document.querySelector("#formName")?.value.trim() || "";
