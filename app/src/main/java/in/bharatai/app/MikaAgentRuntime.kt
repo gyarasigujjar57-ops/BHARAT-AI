@@ -97,7 +97,7 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
                         }
                         is Part.ToolCall -> {
                             val args = runCatching { JSONObject(part.argsJson) }.getOrDefault(JSONObject())
-                            parts.put(JSONObject().put("functionCall",
+                            parts.put(JSONObject().put("thoughtSignature", part.opaque ?: "skip_thought_signature_validator").put("functionCall",
                                 JSONObject().put("name", part.name).put("args", args)))
                         }
                         is Part.ToolResult -> {
@@ -120,7 +120,7 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
                 }
             }
             val declarations = JSONArray()
-            tools.take(80).forEach { tool ->
+            tools.take(128).forEach { tool ->
                 val schema = runCatching { JSONObject(tool.parametersJsonSchema) }.getOrDefault(JSONObject())
                 val declaration = JSONObject()
                     .put("name", tool.name.take(64))
@@ -176,7 +176,8 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
                         if (name.isBlank()) continue
                         val args = call.optJSONObject("args") ?: JSONObject()
                         val id = call.optString("id").ifBlank { "mika-$callIndex-$name" }
-                        parsed += Part.ToolCall(id, name, args.toString())
+                        val signature = item.optString("thoughtSignature").takeIf { it.isNotBlank() }
+                        parsed += Part.ToolCall(id, name, args.toString(), signature)
                         callIndex++
                     }
                     text.isNotBlank() -> parsed += Part.Text(text)
