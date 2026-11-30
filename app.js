@@ -171,6 +171,61 @@ function renderMarkdown(element, markdown) {
 }
 
 // Read the real token stream from the backend; no simulated typing.
+function renderAnswerWithFill(element, answer) {
+  const match = String(answer || "").match(/\\[\\[BHARAT_FORM_FILL\\]\\]([\\s\\S]*?)\\[\\[\\/BHARAT_FORM_FILL\\]\\]/i);
+  const cleanAnswer = match ? String(answer).replace(match[0], "").trim() : String(answer || "");
+  renderMarkdown(element, cleanAnswer);
+  if (!match) return;
+  let payload;
+  try { payload = JSON.parse(match[1].trim()); } catch (_) { return; }
+  const fields = Array.isArray(payload.fields) ? payload.fields.filter(item =>
+    item && typeof item.label === "string" && typeof item.value === "string" &&
+    item.label.trim() && item.value.trim()
+  ).slice(0, 40) : [];
+  if (!fields.length) return;
+  const panel = document.createElement("section");
+  panel.className = "form-fill-review";
+  const heading = document.createElement("strong");
+  heading.textContent = "फॉर्म में भरने के लिए प्रस्तावित जानकारी";
+  panel.append(heading);
+  const note = document.createElement("p");
+  note.textContent = "हर नाम और मान जाँचें। बटन दबाने पर केवल मिलान वाले टेक्स्ट बॉक्स भरेंगे; कोई Submit, भुगतान या घोषणा नहीं होगी।";
+  panel.append(note);
+  const list = document.createElement("ul");
+  fields.forEach(field => {
+    const item = document.createElement("li");
+    item.textContent = field.label + " : " + field.value;
+    list.append(item);
+  });
+  panel.append(list);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "जाँची हुई जानकारी Chrome फॉर्म में भरें";
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  button.addEventListener("click", () => {
+    if (!window.BharatAgent?.fillChromeFields) {
+      status.textContent = "Android फॉर्म-फिल सुविधा उपलब्ध नहीं है।";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "मिलान वाले फ़ील्ड भरे जा रहे हैं…";
+    try {
+      const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(fields)));
+      const filled = Number(result.filled || 0);
+      const total = Number(result.requested || fields.length);
+      status.textContent = result.ok
+        ? filled + "/" + total + " फ़ील्ड भरे। बाकी फ़ील्ड जाँचें और स्वयं भरें। कोई Submit नहीं किया गया।"
+        : "फॉर्म नहीं भरा गया: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
+    } catch (_) {
+      status.textContent = "फॉर्म भरने का परिणाम नहीं मिला। वेबसाइट और अनुमति जाँचें।";
+    } finally { button.disabled = false; }
+  });
+  panel.append(button, status);
+  element.append(panel);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 async function readLiveReply(response, element) {
   let activity = element.querySelector(".live-activity");
   const streamText = document.createElement("span");
@@ -339,7 +394,7 @@ async function ask(question) {
     delete reply.dataset.pending;
     reply.classList.remove("thinking");
     reply.removeAttribute("aria-label");
-    renderMarkdown(reply, liveText);
+    renderAnswerWithFill(reply, liveText);
   } catch (error) {
     reply.dataset.failed = "true";
     reply.classList.remove("thinking");
