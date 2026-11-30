@@ -202,11 +202,24 @@ function renderAnswerWithFill(element, answer) {
   const note = document.createElement("p");
   note.textContent = "हर नाम और मान जाँचें। बटन दबाने पर केवल मिलान वाले टेक्स्ट बॉक्स भरेंगे; कोई Submit, भुगतान या घोषणा नहीं होगी।";
   panel.append(note);
-  const list = document.createElement("ul");
+  const list = document.createElement("div");
+  const fieldInputs = [];
   fields.forEach(field => {
-    const item = document.createElement("li");
-    item.textContent = field.label + " : " + field.value;
+    const item = document.createElement("label");
+    item.style.display = "grid";
+    item.style.gap = "4px";
+    item.style.margin = "8px 0";
+    const name = document.createElement("span");
+    name.textContent = field.label;
+    const value = document.createElement("input");
+    value.type = "text";
+    value.autocomplete = "off";
+    value.maxLength = 500;
+    value.value = field.value;
+    value.setAttribute("aria-label", field.label + " की जाँच की गई जानकारी");
+    item.append(name, value);
     list.append(item);
+    fieldInputs.push({ label: field.label, input: value });
   });
   panel.append(list);
   const button = document.createElement("button");
@@ -222,7 +235,8 @@ function renderAnswerWithFill(element, answer) {
     button.disabled = true;
     status.textContent = "मिलान वाले फ़ील्ड भरे जा रहे हैं…";
     try {
-      const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(fields)));
+      const reviewedFields = fieldInputs.map(item => ({ label: item.label, value: item.input.value.trim() })).filter(item => item.value);
+      const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(reviewedFields)));
       if (result.queued) {
         status.textContent = "जानकारी कतार में रखी गई है। अब Chrome में वापस जाएँ; ऐप केवल दिख रहे टेक्स्ट फ़ील्ड भरेगा। फिर BHARAT AI में लौटकर परिणाम जाँचें।";
       } else {
