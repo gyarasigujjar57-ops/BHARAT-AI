@@ -223,6 +223,23 @@ function renderAnswerWithFill(element, answer) {
     status.textContent = "मिलान वाले फ़ील्ड भरे जा रहे हैं…";
     try {
       const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(fields)));
+      if (result.queued) {
+        status.textContent = "जानकारी कतार में रखी गई है। अब Chrome में वापस जाएँ; ऐप केवल दिख रहे टेक्स्ट फ़ील्ड भरेगा। फिर BHARAT AI में लौटकर परिणाम जाँचें।";
+      } else {
+        status.textContent = "फॉर्म भरना शुरू नहीं हुआ: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
+      }
+    } catch (_) {
+      status.textContent = "फॉर्म भरने का परिणाम नहीं मिला। वेबसाइट और अनुमति जाँचें।";
+    } finally { button.disabled = false; }
+  });
+  const checkButton = document.createElement("button");
+  checkButton.type = "button";
+  checkButton.textContent = "Chrome में भरने का परिणाम जाँचें";
+  checkButton.addEventListener("click", () => {
+    try {
+      const raw = window.BharatAgent?.getChromeFillResult?.() || "";
+      if (!raw) { status.textContent = "अभी परिणाम नहीं मिला। Chrome में फॉर्म खुला रखें और फिर जाँचें।"; return; }
+      const result = JSON.parse(raw);
       const filled = Number(result.filled || 0);
       const total = Number(result.requested || fields.length);
       const details = Array.isArray(result.results)
@@ -232,13 +249,11 @@ function renderAnswerWithFill(element, answer) {
       status.textContent = result.ok
         ? filled + "/" + total + " टेक्स्ट फ़ील्ड भरे। " +
           (details ? "बाकी: " + details + "। " : "") +
-          "Dropdown, तारीख चुनने और दस्तावेज़ अपलोड जैसे नियंत्रण जाँचकर स्वयं पूरे करें। कोई Submit नहीं किया गया।"
-        : "फॉर्म नहीं भरा गया: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
-    } catch (_) {
-      status.textContent = "फॉर्म भरने का परिणाम नहीं मिला। वेबसाइट और अनुमति जाँचें।";
-    } finally { button.disabled = false; }
+          "Dropdown, तारीख और दस्तावेज़ अपलोड स्वयं जाँचें। कोई Submit नहीं किया गया।"
+        : "परिणाम: " + String(result.error || "कुछ फ़ील्ड नहीं भरे गए।");
+    } catch (_) { status.textContent = "परिणाम पढ़ा नहीं जा सका।"; }
   });
-  panel.append(button, status);
+  panel.append(button, checkButton, status);
   element.append(panel);
   chat.scrollTop = chat.scrollHeight;
 }
