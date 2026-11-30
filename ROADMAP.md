@@ -26,7 +26,7 @@ BHARAT AI is an all-in-one Hindi-first personal AI assistant for India. The high
 - No Firebase sign-in, account/profile, or cloud chat history code found.
 - No local encrypted document vault or device-only profile.
 - No chat attachment picker, camera capture, PDF upload, OCR, or image/PDF editing flow.
-- No native Android bridge for file selection, camera, local OCR, image compression, or PDF tools.
+- A native Android WebView file-picker bridge exists on the integration branch. Camera, native OCR, image compression and PDF editing are not implemented.
 - No portal reader, portal-specific form adapters, field matching, or form-filling automation.
 - No live movable form-progress overlay.
 - No persistent local chat history/drafts; current history is read from visible DOM messages.
@@ -37,7 +37,7 @@ BHARAT AI is an all-in-one Hindi-first personal AI assistant for India. The high
 
 ## Critical fixes before feature expansion
 
-1. Repair the non-streaming Worker path: `generateWithFallback()` calls `callGemini()`, but no definition was found in `worker/index.js`. The health test also uses this path, so its current result is not a reliable Gemini-only test.
+1. Verify both streaming and non-streaming Worker paths with automated mocks and a live secret-safe health test. `callGemini()` is defined in the currently inspected `worker/index.js`; the remaining question is runtime behavior, not a missing function.
 2. Unify model configuration: `wrangler.toml` sets `GEMINI_MODEL`, while Worker source hard-codes separate primary/fallback model IDs.
 3. Add server-side validation, rate limits, request-size limits, abuse protection, and meaningful health diagnostics.
 4. Replace permissive CORS with the deployed app/PWA origins where practical.
@@ -148,3 +148,12 @@ A module is “done” only when:
 8. Run security, device, accessibility, and release testing.
 
 This roadmap is a plan, not a claim that the listed modules are already implemented.
+
+
+## Linked implementation registers
+
+- [Master architecture and autonomous-agent plan](docs/MASTER_ARCHITECTURE.md)
+- [OSS/API backup matrix](docs/API_BACKUP_MATRIX.md)
+- [Free-tier limits and billing safeguards](docs/FREE_TIER_LIMITS.md)
+
+The registers are planning and audit documents. Candidate repositories listed there are not considered integrated until their code is added, tested and documented in the feature status.

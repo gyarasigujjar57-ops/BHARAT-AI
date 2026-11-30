@@ -33,9 +33,7 @@ function addMessage(text, role) {
 
 function hideWelcome() {
   const welcome = document.querySelector("#welcome");
-  const formStart = document.querySelector("#formStart");
   if (welcome) welcome.hidden = true;
-  if (formStart) formStart.hidden = true;
 }
 
 // Privacy-first MVP: conversation history exists only in the current page session.
@@ -232,6 +230,9 @@ function likelyNeedsLiveSearch(message) {
 }
 
 async function ask(question) {
+  const requestMode = detectRequestMode(question);
+  const formWorkspace = document.querySelector("#formStart");
+  if (formWorkspace) formWorkspace.hidden = requestMode !== "form";
   hideWelcome();
   const history = getHistory();
   addMessage(question, "user");
@@ -255,8 +256,8 @@ async function ask(question) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: detectRequestMode(question) === "form" ? "BHARAT FORM AI MODE: " + question : question,
-        mode: detectRequestMode(question),
+        message: requestMode === "form" ? "BHARAT FORM AI MODE: " + question : question,
+        mode: requestMode,
         history, language: "hi"
       }),
       signal: controller.signal
@@ -383,6 +384,8 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
     setOcrStatus("OCR पूरा नहीं हुआ: " + error.message);
   } finally {
     runButton.disabled = false;
+    const picker = document.querySelector("#formDocs");
+    if (picker) picker.value = "";
   }
 });
 document.querySelector("#copyOcr")?.addEventListener("click", async () => {
@@ -395,6 +398,27 @@ document.querySelector("#copyOcr")?.addEventListener("click", async () => {
   } catch (_) {
     setOcrStatus("कॉपी नहीं हुआ। टेक्स्ट बॉक्स से चुनकर खुद कॉपी करें और निजी जानकारी हटाएँ।");
   }
+});
+
+// The chat attachment control opens the native Android document picker.
+// OCR runs locally after selection; extracted text is never auto-sent to the Worker.
+document.querySelector("#attachDocs")?.addEventListener("click", () => {
+  if (send.disabled) return;
+  setMode("form");
+  hideWelcome();
+  const workspace = document.querySelector("#formStart");
+  if (workspace) workspace.hidden = false;
+  document.querySelector("#formDocs")?.click();
+});
+document.querySelector("#formDocs")?.addEventListener("change", () => {
+  const picker = document.querySelector("#formDocs");
+  const files = [...(picker?.files || [])];
+  if (!files.length) return;
+  setMode("form");
+  const workspace = document.querySelector("#formStart");
+  if (workspace) workspace.hidden = false;
+  setOcrStatus(files.length + " फाइल चुनी गईं। डिवाइस पर पढ़ना शुरू हो रहा है…");
+  document.querySelector("#runOcr")?.click();
 });
 
 document.querySelector("#startForm")?.addEventListener("click", () => {
@@ -520,7 +544,11 @@ document.querySelector("#reset").addEventListener("click", () => {
   if (send.disabled) return;
   chat.querySelectorAll(".message").forEach(message => message.remove());
   const welcome = document.querySelector("#welcome");
+  const formWorkspace = document.querySelector("#formStart");
   if (welcome) welcome.hidden = false;
+  if (formWorkspace) formWorkspace.hidden = true;
+  const picker = document.querySelector("#formDocs");
+  if (picker) picker.value = "";
   setMode("assistant");
   input.focus();
 });
@@ -623,3 +651,9 @@ document.querySelectorAll("[data-menu-action]").forEach(button=>button.addEventL
   if(action==="settings") openSettings();
   if(action==="help") openHelp();
 }));
+
+
+// Register the same-origin offline shell when served from HTTPS.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}

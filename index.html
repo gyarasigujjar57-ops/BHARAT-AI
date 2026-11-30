@@ -35,8 +35,36 @@
     </div>
   </section>
 
+  <section id="formStart" class="form-start" hidden aria-label="BHARAT FORM AI workspace">
+    <div class="form-kicker">BHARAT FORM AI</div>
+    <h2>सरकारी फॉर्म में मदद</h2>
+    <p class="form-intro">फॉर्म, भर्ती या योजना का नाम और राज्य बताएं। चाहें तो फोटो या PDF चुनें। दस्तावेज़ की पढ़ाई इसी डिवाइस पर होगी।</p>
+    <label for="formName">फॉर्म / भर्ती / योजना का नाम</label>
+    <input id="formName" type="text" maxlength="160" placeholder="जैसे: राजस्थान पुलिस भर्ती">
+    <label for="formState">राज्य (यदि लागू हो)</label>
+    <input id="formState" type="text" maxlength="80" placeholder="जैसे: राजस्थान">
+    <label for="formTask">किस काम में मदद चाहिए?</label>
+    <select id="formTask">
+      <option value="फॉर्म पहचानना और सही सरकारी वेबसाइट ढूँढना">फॉर्म पहचानना और आधिकारिक वेबसाइट ढूँढना</option>
+      <option value="पात्रता और जरूरी दस्तावेज़ जाँचना">पात्रता और जरूरी दस्तावेज़ जाँचना</option>
+      <option value="आवेदन के पेज और fields समझना">आवेदन के पेज और fields समझना</option>
+    </select>
+    <button id="startForm" class="form-start-button" type="button">फॉर्म सहायता शुरू करें</button>
+    <div class="document-tool">
+      <div class="document-tool-title">फोटो या PDF को डिवाइस पर पढ़ें</div>
+      <p>फोटो/PDF चुनने के लिए नीचे चैट के ＋ बटन का उपयोग करें। अधिकतम 5 फाइलें, प्रत्येक 8 MB तक; PDF के पहले 10 पेज पढ़े जाएंगे।</p>
+      <div id="ocrStatus" class="ocr-status" role="status" aria-live="polite">अभी कोई दस्तावेज़ नहीं चुना गया।</div>
+      <button id="runOcr" class="document-button" type="button" hidden>डिवाइस पर पढ़ें</button>
+      <textarea id="ocrText" class="ocr-result" readonly aria-label="डिवाइस पर पढ़ा गया टेक्स्ट" placeholder="पढ़ा गया टेक्स्ट यहाँ दिखेगा। इसे मूल दस्तावेज़ से जाँचें।"></textarea>
+      <button id="copyOcr" class="document-copy" type="button" disabled>पहचान नंबर हटाकर टेक्स्ट कॉपी करें</button>
+      <div class="ocr-privacy">निजी दस्तावेज़ अपने-आप AI या सर्वर पर नहीं भेजे जाते। कॉपी करने के बाद भी नाम, जन्मतिथि, पता और अन्य निजी जानकारी खुद जाँचें और हटाएँ।</div>
+    </div>
+  </section>
+
 </main>
 <form id="form" class="composer">
+  <button id="attachDocs" type="button" aria-label="फोटो या PDF जोड़ें" title="फोटो या PDF जोड़ें">＋</button>
+  <input id="formDocs" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple hidden>
   <textarea id="message" rows="1" maxlength="4000" placeholder="यहाँ अपना सवाल लिखें..." required aria-label="अपना संदेश लिखें"></textarea>
   <button id="send" type="submit" aria-label="भेजें">↑</button>
 </form>
