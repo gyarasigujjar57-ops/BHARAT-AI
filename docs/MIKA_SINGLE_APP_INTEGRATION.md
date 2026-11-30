@@ -87,3 +87,8 @@ BHARAT AI must expose these as service workflows inside the existing chat, not a
 - The bridge currently tracks intent/state only. It does NOT yet inspect live portal pages, read uploaded documents, fill fields, click controls, or submit applications. No user document values or credentials are passed through the bridge.
 - This is an integration seam for adapting Mika capabilities; it is not the upstream Mika AgentLoop and must not be represented as the full Mika engine.
 - The APK workflow was triggered for this branch after these changes. Build outcome and artifact must be checked before claiming a working APK.
+
+
+## Build correction
+- First CI compile exposed Kotlin's reserved-word rule for the existing Java package segment `in`. Both Kotlin source files now escape that package segment as `\`in\`.`.
+- A fresh APK build is running on the updated branch. Do not treat the earlier failed run as a successful build; only the latest completed workflow can establish APK build status.
