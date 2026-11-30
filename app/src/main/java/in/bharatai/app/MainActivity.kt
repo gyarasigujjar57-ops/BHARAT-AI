@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         browserPopup = popup
 
         var popupMinimized = false
-        browserTitle.setOnClickListener {
+        minimizeButton.setOnClickListener {
             popupMinimized = !popupMinimized
             addressRow.visibility = if (popupMinimized) View.GONE else View.VISIBLE
             agentPage.visibility = if (popupMinimized) View.GONE else View.VISIBLE
@@ -171,17 +171,7 @@ class MainActivity : Activity() {
                         popup.layoutParams = popupParams
                         return true
                     }
-                    MotionEvent.ACTION_UP -> {
-                        if (kotlin.math.abs(event.rawX - downX) < dp(6) && kotlin.math.abs(event.rawY - downY) < dp(6)) {
-                            popupMinimized = !popupMinimized
-                            addressRow.visibility = if (popupMinimized) View.GONE else View.VISIBLE
-                            agentPage.visibility = if (popupMinimized) View.GONE else View.VISIBLE
-                            resizeHandle.visibility = if (popupMinimized) View.GONE else View.VISIBLE
-                            popup.layoutParams = popup.layoutParams.apply { height = if (popupMinimized) dp(54) else dp(470) }
-                            browserTitle.text = if (popupMinimized) "BHARAT AI · Browser (वापस खोलें)" else "BHARAT AI · LIVE BROWSER"
-                        }
-                        return true
-                    }
+                    MotionEvent.ACTION_UP -> return true
                 }
                 return false
             }
