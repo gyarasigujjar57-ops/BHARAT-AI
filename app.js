@@ -107,6 +107,20 @@ function getHistory() {
 }
 
 // Render common Markdown safely: no raw HTML is ever inserted into the page.
+function bindExternalLink(link, url) {
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.addEventListener("click", event => {
+    if (!window.BharatAgent?.openChromeUrl) return;
+    event.preventDefault();
+    try {
+      const result = window.BharatAgent.openChromeUrl(url);
+      if (result !== "opening") link.title = "केवल HTTPS वेबसाइट खोली जा सकती है।";
+    } catch (_) { link.title = "वेबसाइट नहीं खुल सकी।"; }
+  });
+}
+
 function appendInline(parent, text) {
   const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<]+|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
   let last = 0, match;
@@ -117,18 +131,14 @@ function appendInline(parent, text) {
       const parsed = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
       if (parsed) {
         const link = document.createElement("a");
-        link.href = parsed[2];
+        bindExternalLink(link, parsed[2]);
         link.textContent = parsed[1];
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
         parent.append(link);
       }
     } else if (/^https?:\/\//i.test(token)) {
       const link = document.createElement("a");
-      link.href = token;
+      bindExternalLink(link, token);
       link.textContent = token;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
       parent.append(link);
     } else {
       const node = token.startsWith("**") ? document.createElement("strong")
