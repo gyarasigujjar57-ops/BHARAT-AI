@@ -16,14 +16,24 @@ The agent can prepare forms and enter verified fields, but it must stop for the 
 ## Existing code found on the branch
 
 - Mika core is imported under `third_party/mika-core/`.
-- `MikaAgentRuntime.kt` and `BharatAgentJsBridge.kt` connect in-app chat to Mika.
+- `MikaAgentRuntime.kt` invokes the imported Mika `AgentLoop`; its model calls use the Cloudflare Worker and its WebView tool adapter is read-only.
+- `BharatAgentJsBridge.kt` connects in-app chat to Mika and exposes the user-started Chrome accessibility snapshot path.
 - `MikaReadOnlyWebPort.kt` can navigate/read HTTPS pages but deliberately rejects page actions and uploads.
 - `LocalDocumentOcr.kt` is local Latin-script OCR for selected images and PDFs; limits are 8 MB and 10 PDF pages.
 - `BharatServiceCatalog.kt` and `BharatAgentRuntime.kt` provide initial service intent routing.
 - `EligibilityEngine.kt` evaluates externally supplied verified rules; it does not discover or parse current notices itself.
-- `BharatAccessibilityService.kt` is registered and can read visible active-window text when the user enables Android Accessibility. It currently does not tap, type, submit, or feed events into Mika.
-- The Android app uses a WebView shell and web assets copied during Gradle preBuild.
-- The existing GitHub workflow is a Worker/API smoke test. It does not compile the Android APK, run Android unit/instrumentation tests, or upload a signed release APK.
+- `BharatAccessibilityService.kt` is registered and can read visible Chrome accessibility text only during an explicitly started task; the user can attach a one-shot snapshot to a Mika question. The current fill engine is limited to uniquely label-matched Chrome text fields and ordinary checkboxes.
+- The Android app uses a WebView shell and web assets copied during Gradle preBuild. A movable/resizable in-app WebView popup with minimize/close, URL entry and file-picker handoff has now been added in `MainActivity.kt`; it is not yet build-verified or device-tested.
+- The popup's WebView tool remains read-only. The existing reviewed form-fill queue still targets Chrome's Accessibility tree, not the new embedded popup WebView. This is a P0/P1 integration gap; do not claim form filling inside the popup yet.
+- `.github/workflows/android-apk.yml` now checks JavaScript syntax, compiles Mika core, assembles a debug APK and uploads it as an artifact. It does not yet run the app's unit/instrumentation tests, lint, or produce a signed release APK.
+
+## Latest implementation update (2026-12-01)
+
+- Commit `7ef3717908cd9abfe1c3f143a335628878a6deb7` fixes missing `Handler` and `Looper` imports discovered by CI in `BharatAccessibilityService.kt`.
+- Commit `082de914240f60acc32effc0480301e70f621992` adds the in-app floating browser popup. Commit `43df1707b82fcc0e2594eb0255db62d190cb8798` adds its drag/resize controls, navigation buttons, and file chooser handoff.
+- The prior Android build at `b460e213bcf5dd37c2ea79d649cabbbf328ab649` failed at app Kotlin compilation due to the missing imports; Mika core compilation and JavaScript syntax checking passed. A new build for the popup changes is pending and must pass before this code is called buildable.
+- The in-app popup is an Activity child window, not a separate Chrome app or system-wide overlay. Chat remains visible behind it. Its page reader can read HTTPS content through Mika's WebView port; page actions and uploads are still disabled in that port. The file picker is present, but end-to-end portal upload/fill is not complete.
+- The external Chrome accessibility path is retained as an optional compatibility path; the normal HTTPS open-link callback now targets the in-app popup.
 
 ## Remaining implementation work
 
