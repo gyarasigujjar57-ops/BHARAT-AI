@@ -5,6 +5,39 @@ const input = document.querySelector("#message");
 const send = document.querySelector("#send");
 const connection = document.querySelector("#connection");
 let activeMode = "assistant";
+const mikaPendingReplies = new Map();
+let mikaRequestSequence = 0;
+window.onMikaReply = (requestId, ok, answer) => {
+  const pending = mikaPendingReplies.get(String(requestId));
+  if (!pending) return;
+  mikaPendingReplies.delete(String(requestId));
+  clearTimeout(pending.timer);
+  if (ok) pending.resolve(String(answer || ""));
+  else pending.reject(new Error(String(answer || "Mika Agent अनुरोध पूरा नहीं कर पाया।")));
+};
+function askMikaNative(question, history) {
+  return new Promise((resolve, reject) => {
+    if (!window.BharatAgent?.runMikaChat) { reject(new Error("Mika native bridge उपलब्ध नहीं है।")); return; }
+    const requestId = "mika-" + (++mikaRequestSequence) + "-" + Date.now();
+    const timer = setTimeout(() => {
+      mikaPendingReplies.delete(requestId);
+      reject(new Error("Mika Agent का जवाब समय पर नहीं आया।"));
+    }, 90000);
+    mikaPendingReplies.set(requestId, { resolve, reject, timer });
+    try {
+      const state = window.BharatAgent.runMikaChat(requestId, String(question || ""), JSON.stringify(history || []));
+      if (state !== "started") {
+        clearTimeout(timer);
+        mikaPendingReplies.delete(requestId);
+        reject(new Error("Mika Agent शुरू नहीं हो पाया।"));
+      }
+    } catch (error) {
+      clearTimeout(timer);
+      mikaPendingReplies.delete(requestId);
+      reject(error);
+    }
+  });
+}
 // One unified BHARAT AI interface. Form intent is detected automatically or
 // set internally by document/portal helper actions; no visible mode switch.
 function setMode(mode) { activeMode = mode === "form" ? "form" : "assistant"; }
@@ -273,22 +306,30 @@ async function ask(question) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 90000);
   try {
-    const response = await fetch(API_BASE_URL + "/api/chat/stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: detectRequestMode(question) === "form" ? "BHARAT FORM AI MODE: " + question : question,
-        mode: detectRequestMode(question),
-        history, language: "hi"
-      }),
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      let err = {};
-      try { err = await response.json(); } catch (_) {}
-      throw new Error(err.error || err.message || ("सर्वर त्रुटि " + response.status));
+    let liveText = "";
+    const agentQuestion = detectRequestMode(question) === "form"
+      ? "BHARAT FORM AI MODE: " + question : question;
+    if (window.BharatAgent?.runMikaChat) {
+      activity.textContent = "Mika Agent और AI जवाब तैयार कर रहे हैं…";
+      liveText = String(await askMikaNative(agentQuestion, history)).trim();
+    } else {
+      const response = await fetch(API_BASE_URL + "/api/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: agentQuestion,
+          mode: detectRequestMode(question) === "form" ? "form" : "assistant",
+          history, language: "hi"
+        }),
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        let err = {};
+        try { err = await response.json(); } catch (_) {}
+        throw new Error(err.error || err.message || ("सर्वर त्रुटि " + response.status));
+      }
+      liveText = String(await readLiveReply(response, reply)).trim();
     }
-    const liveText = String(await readLiveReply(response, reply)).trim();
     if (!liveText) throw new Error("AI से खाली जवाब मिला।");
     delete reply.dataset.pending;
     reply.classList.remove("thinking");
