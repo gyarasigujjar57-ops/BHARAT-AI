@@ -9,7 +9,7 @@
         </activity>
         <service
             android:name=".BharatAccessibilityService"
-            android:exported="false"
+            android:exported="true"
             android:label="BHARAT AI Screen Reader"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
