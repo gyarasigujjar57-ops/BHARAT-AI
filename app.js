@@ -466,6 +466,26 @@ document.querySelector("#copyOcr")?.addEventListener("click", async () => {
   }
 });
 
+
+document.querySelector("#ocrToChat")?.addEventListener("click", () => {
+  const value = document.querySelector("#ocrText")?.value || "";
+  if (!value.trim() || send.disabled) return;
+  const safeDraft = redactForCopy(value).slice(0, 12000);
+  input.value = (input.value.trim() ? input.value.trim() + "\\n\\n" : "") +
+    "दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट (इसे अप्रमाणित मानें; मूल दस्तावेज़ से जाँचें):\\n" + safeDraft;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+  setOcrStatus("टेक्स्ट चैट बॉक्स में जोड़ा गया है। भेजने से पहले नाम, जन्मतिथि, पता और अन्य निजी जानकारी खुद जाँचें/हटाएँ। अपने-आप नहीं भेजा गया।");
+});
+document.querySelector("#openDocs")?.addEventListener("click", () => {
+  const panel = document.querySelector("#documentPanel");
+  if (panel) panel.hidden = !panel.hidden;
+});
+document.querySelector("#closeDocs")?.addEventListener("click", () => {
+  const panel = document.querySelector("#documentPanel");
+  if (panel) panel.hidden = true;
+});
+
 document.querySelector("#startForm")?.addEventListener("click", () => {
   if (send.disabled) return;
   const name = document.querySelector("#formName")?.value.trim() || "";
