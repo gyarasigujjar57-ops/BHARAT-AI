@@ -3,38 +3,20 @@ package `in`.bharatai.app
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
 import java.util.Locale
+import java.util.concurrent.Executors
 
-/**
- * BHARAT AI's in-process service-task coordinator.
- *
- * This is the narrow adapter boundary for the later Mika runtime port. It does
- * not claim to contain Mika's AgentLoop and does not automate websites yet.
- * It only tracks a user-requested task and reports its state to the existing chat.
- */
+/** BHARAT AI service-task coordinator; Mika is an internal engine, not a second app. */
 internal class BharatAgentRuntime {
-    data class Snapshot(
-        val state: String,
-        val category: String,
-        val summary: String
-    )
-
-    @Volatile
-    private var current = Snapshot("idle", "none", "")
+    data class Snapshot(val state: String, val category: String, val summary: String)
+    @Volatile private var current = Snapshot("idle", "none", "")
 
     @Synchronized
     fun start(categoryInput: String, summaryInput: String): Snapshot {
         val category = categoryInput.trim().lowercase(Locale.ROOT)
-        val allowed = setOf(
-            "pan", "emitra", "certificate", "recruitment",
-            "scholarship", "pension", "farmer", "vehicle", "other"
-        )
+        val allowed = setOf("pan", "emitra", "certificate", "recruitment", "scholarship", "pension", "farmer", "vehicle", "other")
         val safeCategory = if (category in allowed) category else "other"
         val summary = summaryInput.trim().take(240)
-        current = Snapshot(
-            state = if (summary.isBlank()) "needs_details" else "planning",
-            category = safeCategory,
-            summary = summary
-        )
+        current = Snapshot(if (summary.isBlank()) "needs_details" else "planning", safeCategory, summary)
         return current
     }
 
@@ -47,28 +29,42 @@ internal class BharatAgentRuntime {
     fun snapshot(): Snapshot = current
 }
 
-/**
- * Restricted JavaScript bridge used only by BHARAT AI's bundled chat UI.
- * No document values, credentials, arbitrary URLs, or submit actions cross it.
- */
+/** JS bridge: task state plus asynchronous execution through Mika's real AgentLoop. */
 internal class BharatAgentJsBridge(
-    private val runtime: BharatAgentRuntime
+    private val tasks: BharatAgentRuntime,
+    private val mika: MikaAgentRuntime,
+    private val onMikaReply: (String, Boolean, String) -> Unit
 ) {
+    private val executor = Executors.newSingleThreadExecutor()
+
     @JavascriptInterface
-    fun startServiceTask(category: String?, summary: String?): String {
-        val snapshot = runtime.start(category.orEmpty(), summary.orEmpty())
-        return snapshot.toJson()
+    fun startServiceTask(category: String?, summary: String?): String =
+        tasks.start(category.orEmpty(), summary.orEmpty()).toJson()
+
+    @JavascriptInterface
+    fun stopServiceTask(): String = tasks.stop().toJson()
+
+    @JavascriptInterface
+    fun getServiceTaskState(): String = tasks.snapshot().toJson()
+
+    @JavascriptInterface
+    fun runMikaChat(requestId: String?, question: String?, historyJson: String?): String {
+        val id = requestId.orEmpty().take(100)
+        val prompt = question.orEmpty().take(4000)
+        val history = historyJson.orEmpty().take(48000)
+        if (id.isBlank() || prompt.isBlank()) return "invalid"
+        executor.execute {
+            try {
+                onMikaReply(id, true, mika.answer(prompt, history))
+            } catch (e: Exception) {
+                onMikaReply(id, false, e.message ?: "Mika Agent अनुरोध पूरा नहीं कर पाया।")
+            }
+        }
+        return "started"
     }
 
-    @JavascriptInterface
-    fun stopServiceTask(): String = runtime.stop().toJson()
-
-    @JavascriptInterface
-    fun getServiceTaskState(): String = runtime.snapshot().toJson()
+    fun shutdown() { executor.shutdownNow() }
 
     private fun BharatAgentRuntime.Snapshot.toJson(): String = JSONObject()
-        .put("state", state)
-        .put("category", category)
-        .put("summary", summary)
-        .toString()
+        .put("state", state).put("category", category).put("summary", summary).toString()
 }
