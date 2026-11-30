@@ -547,6 +547,79 @@ async function generateBackup(env, history, searchContext = "") {
   return { reply: "", model: "" };
 }
 
+
+async function handleMikaTurn(env, body) {
+  if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
+  const system = typeof body.system === "string" ? body.system.slice(0, 16000) : "";
+  const rawMessages = Array.isArray(body.contents) ? body.contents.slice(-50) : [];
+  if (!rawMessages.length) return json({ error: "Mika conversation is empty." }, 400);
+  const contents = [];
+  for (const item of rawMessages) {
+    const role = item?.role === "model" ? "model" : item?.role === "user" ? "user" : "";
+    if (!role || !Array.isArray(item.parts)) continue;
+    const parts = [];
+    for (const part of item.parts.slice(0, 80)) {
+      if (typeof part?.text === "string") parts.push({ text: part.text.slice(0, 12000) });
+      else if (part?.functionCall && typeof part.functionCall.name === "string") {
+        parts.push({ functionCall: { name: part.functionCall.name.slice(0, 120), args: part.functionCall.args || {} }, ...(typeof part.thoughtSignature === "string" ? { thoughtSignature: part.thoughtSignature } : {}) });
+      } else if (part?.functionResponse && typeof part.functionResponse.name === "string") {
+        parts.push({ functionResponse: { name: part.functionResponse.name.slice(0, 120), response: part.functionResponse.response || {} } });
+      }
+    }
+    if (!parts.length) continue;
+    if (contents.length && contents[contents.length - 1].role === role) contents[contents.length - 1].parts.push(...parts);
+    else contents.push({ role, parts });
+  }
+  if (!contents.length || contents[contents.length - 1].role !== "user") return json({ error: "Mika conversation must end with a user or tool result." }, 400);
+  const supplied = Array.isArray(body.tools) ? body.tools.slice(0, 128) : [];
+  const declarations = [];
+  for (const tool of supplied) {
+    if (!tool || typeof tool.name !== "string" || !/^[A-Za-z0-9_]{1,64}$/.test(tool.name)) continue;
+    let parameters = {};
+    try { parameters = JSON.parse(String(tool.parametersJsonSchema || "{}")); } catch (_) {}
+    if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) parameters = {};
+    declarations.push({ name: tool.name, description: String(tool.description || "").slice(0, 1000), ...(Object.keys(parameters).length ? { parameters } : {}) });
+  }
+  const payload = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
+    generationConfig: { maxOutputTokens: 1600, temperature: 0.25 }
+  };
+  let upstream = null;
+  let activeModel = PRIMARY_MODEL;
+  for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
+    activeModel = model;
+    try {
+      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000)
+      });
+      if (upstream.ok) break;
+      if (![400, 404, 429].includes(upstream.status) && upstream.status < 500) break;
+    } catch (_) { upstream = null; }
+  }
+  if (!upstream?.ok) {
+    const detail = upstream ? await readGeminiError(upstream) : "Gemini request failed.";
+    return json({ error: String(detail || "Gemini request failed.").slice(0, 300) }, upstream?.status || 502);
+  }
+  let result;
+  try { result = await upstream.json(); } catch (_) { return json({ error: "Gemini returned invalid JSON." }, 502); }
+  const candidate = result?.candidates?.[0];
+  const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+  const safeParts = parts.map(part => {
+    if (typeof part?.text === "string") return { text: part.text.slice(0, 20000) };
+    if (part?.functionCall && typeof part.functionCall.name === "string") {
+      return { functionCall: { name: part.functionCall.name, args: part.functionCall.args || {}, ...(part.functionCall.id ? { id: part.functionCall.id } : {}) }, ...(typeof part.thoughtSignature === "string" ? { thoughtSignature: part.thoughtSignature } : {}) };
+    }
+    return null;
+  }).filter(Boolean);
+  if (!safeParts.length) return json({ error: "Gemini returned no usable text or tool call." }, 502);
+  return json({ parts: safeParts, stopReason: safeParts.some(p => p.functionCall) ? "ToolUse" : "EndTurn", model: activeModel });
+}
+
 export default {
   async fetch(request, env) {
     try {
