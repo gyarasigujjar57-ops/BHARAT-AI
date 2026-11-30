@@ -1,6 +1,8 @@
 package `in`.bharatai.app
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -10,6 +12,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
@@ -20,6 +23,7 @@ class MainActivity : Activity() {
     private var agentBrowser: WebView? = null
     private var readOnlyWebPort: MikaReadOnlyWebPort? = null
     private var agentBridge: BharatAgentJsBridge? = null
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var assetLoader: WebViewAssetLoader
 
     override fun onCreate(state: Bundle?) {
@@ -67,7 +71,31 @@ class MainActivity : Activity() {
                 return assetLoader.shouldInterceptRequest(requestUrl)
             }
         }
-        browser.webChromeClient = WebChromeClient()
+        browser.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                this@MainActivity.fileChooserCallback = filePathCallback ?: return false
+                return try {
+                    val chooser = fileChooserParams?.createIntent()
+                        ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        }
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivityForResult(chooser, REQUEST_FILE_CHOOSER)
+                    true
+                } catch (_: Exception) {
+                    this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                    this@MainActivity.fileChooserCallback = null
+                    false
+                }
+            }
+        }
 
         val bridge = BharatAgentJsBridge(
             tasks = BharatAgentRuntime(),
@@ -87,6 +115,20 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Android; retained for compatibility with the current Activity shell")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_FILE_CHOOSER) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val results = if (resultCode == RESULT_OK) {
+                WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            } else null
+            callback?.onReceiveValue(results)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    @Deprecated("Deprecated in Android; retained for compatibility with the current Activity shell")
     override fun onBackPressed() {
         val agentPage = agentBrowser
         if (agentPage?.visibility == View.VISIBLE) {
@@ -101,6 +143,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         agentBridge?.shutdown()
         agentBridge = null
         web?.destroy()
@@ -110,4 +154,5 @@ class MainActivity : Activity() {
         readOnlyWebPort = null
         super.onDestroy()
     }
+    companion object { private const val REQUEST_FILE_CHOOSER = 4107 }
 }
