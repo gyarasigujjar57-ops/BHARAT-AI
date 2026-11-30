@@ -1,0 +1,52 @@
+# BHARAT AI — Free-first all-in-one form automation architecture
+
+This file is an implementation contract, not a claim that the features below are already complete.
+
+## User journey
+
+1. User says the service/recruitment name or selects a category.
+2. Agent searches for the exact current notification and accepts rules only from the official department portal or official notification PDF.
+3. Agent extracts post-wise eligibility, age cutoff, category relaxations, education, marks, state/domicile, dates, fees and document list. Every extracted rule stores the source URL, notice title, page/section and retrieval date.
+4. Agent asks only for facts that are missing from the candidate profile. Candidate can attach multiple images/PDFs.
+5. On-device document pipeline performs file-type/size/page checks, image cleanup, OCR, page grouping and field extraction. Each field stores document name, page, confidence and verification state. Conflicts are shown to the candidate; low-confidence OCR is never silently accepted.
+6. Deterministic EligibilityEngine evaluates only the structured rules supplied from that verified notice. A missing rule or candidate fact means UNKNOWN, not an invented pass.
+7. Agent produces a tailored checklist and fills only mapped fields on the verified portal. It batches safe, high-confidence fields and rereads the page to verify values. Unknown fields are left blank and surfaced.
+8. Candidate completes OTP, CAPTCHA, payment, declarations, biometric checks and final submit. The app then displays the portal's actual acknowledgement/status; it must not invent a successful submission.
+
+## Modules required
+
+- Notice discovery: official-domain allowlist, search result provenance, PDF download and parser, effective-date/version tracking.
+- Document intelligence: multi-file intake, OCR for Hindi/English/regional scripts, PDF text + scanned-page OCR, quality/duplicate/expiry checks, document-to-field extraction.
+- Master Profile: encrypted local store first, per-field provenance and consent; optional account sync only after authentication and explicit opt-in.
+- Eligibility: versioned rules model and deterministic evaluator; unit tests for age cutoff, leap-day birthdays, category relaxation, education, percentage, domicile and missing data.
+- Portal automation: per-portal adapters with explicit domain allowlists, page snapshots, semantic label mapping, safe batch fill, reread/verification, retry and pause states. No arbitrary URL proxy.
+- Overlay/chat: movable/minimizable browser panel, persistent chat, progress events, stop/pause/resume, sent/received/error states.
+- Human approval: OTP, CAPTCHA, payment, declarations, biometric and final submit always require the applicant.
+- Audit: local event log of source, extracted facts, field mappings, edits and final portal acknowledgement.
+
+## Free-first implementation choices
+
+- Keep Android/Kotlin, Android WebView, ML Kit OCR and existing open-source Mika core.
+- Evaluate PaddleOCR for multilingual OCR only after confirming Android packaging, model size, runtime and license notices; its upstream Python toolkit is not a drop-in Android dependency.
+- Evaluate Open Jarvis as a source of Android Accessibility patterns, but do not merge its full app or grant broad device control without a permission and security review.
+- Prefer public official notices and free/open-source libraries. No paid API is required for the deterministic profile, OCR experiments or rule evaluation.
+- Cloud inference/search may have free tiers or quotas and can change. Do not describe Gemini/Groq/Tavily or hosting as unlimited/free forever. The app must expose provider configuration and local fallback; never ship API keys in the APK.
+
+## Security and privacy requirements
+
+- Process selected document bytes locally by default. Do not upload Aadhaar/PAN scans, full IDs, signatures or biometrics to an AI provider.
+- Never store raw documents in logs or analytics. Encrypt profile data at rest and require explicit opt-in before cloud sync.
+- Validate MIME type, actual file signature, size, page count and decompression limits. Handle malformed PDFs/images safely.
+- Use official HTTPS domains and per-portal adapters. Never allow an LLM to execute arbitrary JavaScript, shell commands or unrestricted Accessibility actions.
+- Accessibility automation must be opt-in, visible, scoped to the current form task and stoppable at any time.
+- OTP, CAPTCHA, payment, declarations, biometrics and final submission remain applicant-controlled.
+
+## Current implementation status (2026-11-30)
+
+Implemented in repository: Mika core integration, basic local Latin OCR prototype, image/PDF intake prototype, initial Form AI workflow and a read-only HTTPS WebView page reader.
+
+Added in this change: deterministic eligibility evaluator that accepts externally verified rules and reports ELIGIBLE / NOT_ELIGIBLE / UNKNOWN. It does not contain current recruitment limits and is not yet wired into the UI or official notice parser.
+
+Still missing: production multilingual OCR integration, encrypted Master Profile, official notice parser/source registry, tested per-portal adapters, safe autofill and reread verification, draggable overlay, full Android Accessibility workflow, Firebase auth/sync, and end-to-end testing against real portals.
+
+A successful APK compile is not proof that a real application can be completed. Each supported portal needs repeatable test cases and explicit acceptance results.
