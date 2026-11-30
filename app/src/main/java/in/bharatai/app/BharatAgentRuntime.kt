@@ -63,6 +63,13 @@ internal class BharatAgentJsBridge(
         BharatAccessibilityService.instance?.readActiveWindowText().orEmpty().take(12000)
 
     @JavascriptInterface
+    fun fillChromeFields(fieldsJson: String?): String {
+        val service = BharatAccessibilityService.instance
+            ?: return JSONObject().put("ok", false).put("error", "accessibility_permission_required").toString()
+        return service.fillVisibleChromeFields(fieldsJson.orEmpty().take(20000))
+    }
+
+    @JavascriptInterface
     fun stopChromePageRead(): String {
         BharatAccessibilityService.stopBrowserAssist()
         return "stopped"
