@@ -79,3 +79,11 @@ BHARAT AI must expose these as service workflows inside the existing chat, not a
 4. Add local document/OCR processing and source tracking; keep sensitive values on-device by default.
 5. Test state-specific and nationwide services separately, then expand only after portal-by-portal verification.
 6. Run the Android APK workflow and regression tests; do not merge to `main` until all acceptance criteria pass.
+
+
+## Native chat bridge update (2026-11-30)
+- Added `BharatAgentRuntime.kt` in the existing `:app` source set; it is not a second Android app or Gradle application module.
+- Added a restricted JavaScript bridge named `BharatAgent` to the existing WebView. The current chat's service-intent flow starts/stops a local task-state record for PAN, e-Mitra, certificates, recruitment, scholarship, pension, farmer, vehicle/licence, or other service requests.
+- The bridge currently tracks intent/state only. It does NOT yet inspect live portal pages, read uploaded documents, fill fields, click controls, or submit applications. No user document values or credentials are passed through the bridge.
+- This is an integration seam for adapting Mika capabilities; it is not the upstream Mika AgentLoop and must not be represented as the full Mika engine.
+- The APK workflow was triggered for this branch after these changes. Build outcome and artifact must be checked before claiming a working APK.
