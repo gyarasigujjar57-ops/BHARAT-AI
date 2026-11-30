@@ -7,7 +7,7 @@ Target: one Android app, applicationId `in.bharatai.app`. Mika remains the onlin
 - Mika core exists under `third_party/mika-core/` (Apache-2.0 notices retained).
 - Current app has a basic ML Kit Latin OCR prototype.
 - Current Mika WebView port is read-only. It cannot click, type or upload.
-- AndroidManifest currently declares INTERNET only; no AccessibilityService is registered.
+- AndroidManifest now registers `BharatAccessibilityService`; it reads visible active-window accessibility text only and does not tap/type/submit.
 - Current OCR does not provide Hindi/regional script recognition.
 
 ## Candidate projects checked
@@ -29,4 +29,4 @@ Target: one Android app, applicationId `in.bharatai.app`. Mika remains the onlin
 7. A repository README feature table is not proof of working functionality. Verify source code, build compatibility and device behavior before marking a module integrated.
 
 ## Current result
-This is an audit and integration decision record, not a claim that Open Jarvis, sherpa-onnx, Vosk or PaddleOCR has been copied into the APK. Only Mika is currently imported as an agent framework.
+This is an audit and integration decision record, not a claim that Open Jarvis, sherpa-onnx, Vosk or PaddleOCR has been copied into the APK. Mika is imported as an agent framework. A minimal user-enabled screen-text reader inspired by Open Jarvis patterns is registered, but it is not an automation agent and is not yet connected to Mika's tool loop.
