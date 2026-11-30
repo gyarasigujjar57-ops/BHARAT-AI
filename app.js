@@ -6,6 +6,7 @@ const send = document.querySelector("#send");
 const connection = document.querySelector("#connection");
 let activeMode = "assistant";
 const mikaPendingReplies = new Map();
+let includeChromePageNext = false;
 let mikaRequestSequence = 0;
 window.onMikaReply = (requestId, ok, answer) => {
   const pending = mikaPendingReplies.get(String(requestId));
@@ -370,8 +371,14 @@ async function ask(question) {
       ? "BHARAT FORM AI MODE: " + question : question;
     if (window.BharatAgent?.runMikaChat) {
       activity.textContent = "Mika Agent और AI जवाब तैयार कर रहे हैं…";
-      const chromePageText = window.BharatAgent.readChromePage?.() || "";
+      const chromePageText = includeChromePageNext
+        ? (window.BharatAgent.readChromePage?.() || "") : "";
+      includeChromePageNext = false;
       liveText = String(await askMikaNative(agentQuestion, history, chromePageText)).trim();
+      if (chromePageText) {
+        try { window.BharatAgent.stopChromePageRead?.(); } catch (_) {}
+        if (chromeReadStatus) chromeReadStatus.textContent = "पेज का टेक्स्ट एक सवाल के लिए भेजा गया और फोन की अस्थायी कॉपी साफ कर दी गई।";
+      }
     } else {
       const response = await fetch(API_BASE_URL + "/api/chat/stream", {
         method: "POST",
@@ -773,7 +780,21 @@ document.querySelectorAll("[data-menu-action]").forEach(button=>button.addEventL
 
 const chromeReadStart = document.querySelector("#chromeReadStart");
 const chromeReadStop = document.querySelector("#chromeReadStop");
+const useChromePageNext = document.querySelector("#useChromePageNext");
 const chromeReadStatus = document.querySelector("#chromeReadStatus");
+useChromePageNext?.addEventListener("click", () => {
+  if (!window.BharatAgent?.readChromePage) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "पहले Chrome पेज पढ़ना चालू करें और Accessibility अनुमति दें।";
+    return;
+  }
+  const page = window.BharatAgent.readChromePage() || "";
+  if (!page.trim()) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "Chrome में वेबसाइट खोलें, पेज पढ़ने दें, फिर वापस आकर दोबारा दबाएँ।";
+    return;
+  }
+  includeChromePageNext = true;
+  if (chromeReadStatus) chromeReadStatus.textContent = "अगले एक सवाल में वर्तमान Chrome पेज AI को भेजा जाएगा। अब अपना सवाल लिखकर भेजें।";
+});
 chromeReadStart?.addEventListener("click", () => {
   if (!window.BharatAgent?.startChromePageRead) {
     if (chromeReadStatus) chromeReadStatus.textContent = "यह सुविधा अभी Android ऐप में उपलब्ध नहीं है।";
@@ -788,6 +809,7 @@ chromeReadStart?.addEventListener("click", () => {
   }
 });
 chromeReadStop?.addEventListener("click", () => {
+  includeChromePageNext = false;
   window.BharatAgent?.stopChromePageRead?.();
   if (chromeReadStatus) chromeReadStatus.textContent = "Chrome पेज पढ़ना बंद है; अस्थायी पेज टेक्स्ट साफ कर दिया गया।";
 });
