@@ -549,7 +549,7 @@ async function readPdfLocally(file, worker) {
   if (!window.pdfjsLib) throw new Error("PDF reader लोड नहीं हुआ। इंटरनेट जाँचकर refresh करें।");
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const pageCount = Math.min(pdf.numPages, 10);
+  const pageCount = Math.min(pdf.numPages, 50);
   let output = "";
   for (let pageNo = 1; pageNo <= pageCount; pageNo++) {
     setOcrStatus(file.name + " — पेज " + pageNo + "/" + pageCount + " पढ़ रहा है…");
@@ -579,8 +579,8 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
   const output = document.querySelector("#ocrText");
   const copyButton = document.querySelector("#copyOcr");
   if (!files.length) { setOcrStatus("पहले फोटो या PDF चुनें।"); return; }
-  if (files.length > 5) { setOcrStatus("एक बार में अधिकतम 5 फाइलें चुनें।"); return; }
-  if (files.some(file => file.size > 8 * 1024 * 1024)) { setOcrStatus("कोई फाइल 8 MB से बड़ी है। छोटी फाइल चुनें।"); return; }
+  if (files.length > 10) { setOcrStatus("एक बार में अधिकतम 10 फाइलें चुनें।"); return; }
+  if (files.some(file => file.size > 20 * 1024 * 1024)) { setOcrStatus("कोई फाइल 20 MB से बड़ी है। छोटी फाइल चुनें।"); return; }
   const runButton = document.querySelector("#runOcr");
   runButton.disabled = true;
   if (copyButton) copyButton.disabled = true;
@@ -627,7 +627,7 @@ document.querySelector("#copyOcr")?.addEventListener("click", async () => {
 document.querySelector("#ocrToChat")?.addEventListener("click", () => {
   const value = document.querySelector("#ocrText")?.value || "";
   if (!value.trim() || send.disabled) return;
-  const safeDraft = redactForCopy(value).slice(0, 12000);
+  const safeDraft = redactForCopy(value).slice(0, 30000);
   input.value = (input.value.trim() ? input.value.trim() + "\\n\\n" : "") +
     "दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट (इसे अप्रमाणित मानें; मूल दस्तावेज़ से जाँचें):\\n" + safeDraft;
   input.dispatchEvent(new Event("input", { bubbles: true }));
