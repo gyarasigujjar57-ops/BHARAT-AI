@@ -23,7 +23,7 @@ import java.net.URL
 /**
  * Runs Mika's real AgentLoop inside BHARAT AI.
  * The model call is routed through the existing Cloudflare Worker; no Gemini key is stored in the APK.
- * Device and web tools remain unavailable until real Android/WebView ports are attached.
+ * Browser tool calls route through the Cloudflare Worker; device actions remain fail-closed.
  */
 internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
     fun answer(question: String, historyJson: String): String {
@@ -51,7 +51,7 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
                     model = model,
                     tools = tools,
                     basePrompt = "You are BHARAT AI. Mika is only the internal agent engine, not a separate app or assistant identity. Never call the app Mika. Answer in the user’s language, distinguish verified facts from uncertainty, and do not claim to operate a phone or website unless a real connected tool performed that action.",
-                    maxSteps = 2,
+                    maxSteps = 12,
                     confirmations = null,
                     reviewFinalAnswer = false
                 ).run(task)
@@ -67,9 +67,9 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
     }
 
     private class WorkerChatModel : ChatModel {
-        override val name: String = "BHARAT AI Cloudflare Worker"
+        override val name: String = "BHARAT AI Cloudflare Gemini Tool Runtime"
         override val capabilities = Capabilities(
-            toolCalls = false,
+            toolCalls = true,
             vision = false,
             contextTokens = 8192,
             reasoning = false
@@ -80,30 +80,62 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
             messages: List<Message>,
             tools: List<com.wangzan101.mika.core.model.ToolSpec>
         ): ModelReply {
-            val lastUserIndex = messages.indexOfLast { it.role == Role.User }
-            if (lastUserIndex < 0) throw ModelError.BadResponse("यूज़र संदेश नहीं मिला")
-            val latest = messages[lastUserIndex].parts.filterIsInstance<Part.Text>()
-                .joinToString("\n") { it.text }.take(4000)
-            val prior = JSONArray()
-            messages.take(lastUserIndex).takeLast(12).forEach { message ->
-                val role = when (message.role) {
-                    Role.User -> "user"
-                    Role.Assistant -> "model"
-                    else -> return@forEach
-                }
-                val text = message.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }.take(3500)
-                if (text.isNotBlank()) {
-                    prior.put(JSONObject().put("role", role)
-                        .put("parts", JSONArray().put(JSONObject().put("text", text))))
+            val nameById = buildMap {
+                messages.forEach { message ->
+                    message.parts.filterIsInstance<Part.ToolCall>().forEach { put(it.id, it.name) }
                 }
             }
+            val contents = JSONArray()
+            messages.forEach { message ->
+                if (message.role == Role.System) return@forEach
+                val role = if (message.role == Role.Assistant) "model" else "user"
+                val parts = JSONArray()
+                message.parts.forEach { part ->
+                    when (part) {
+                        is Part.Text -> if (part.text.isNotBlank()) {
+                            parts.put(JSONObject().put("text", part.text.take(12000)))
+                        }
+                        is Part.ToolCall -> {
+                            val args = runCatching { JSONObject(part.argsJson) }.getOrDefault(JSONObject())
+                            parts.put(JSONObject().put("functionCall",
+                                JSONObject().put("name", part.name).put("args", args)))
+                        }
+                        is Part.ToolResult -> {
+                            val response = JSONObject().put("content", part.content.take(12000))
+                            if (part.isError) response.put("is_error", true)
+                            parts.put(JSONObject().put("functionResponse",
+                                JSONObject().put("name", nameById[part.callId] ?: part.callId)
+                                    .put("response", response)))
+                        }
+                        is Part.Image -> parts.put(JSONObject().put("text", "[Image omitted: image input is not enabled for this model.]"))
+                        is Part.Thinking -> Unit
+                    }
+                }
+                if (parts.length() == 0) return@forEach
+                if (contents.length() > 0 && contents.optJSONObject(contents.length() - 1)?.optString("role") == role) {
+                    val lastParts = contents.optJSONObject(contents.length() - 1)?.optJSONArray("parts")
+                    if (lastParts != null) for (i in 0 until parts.length()) lastParts.put(parts.get(i))
+                } else {
+                    contents.put(JSONObject().put("role", role).put("parts", parts))
+                }
+            }
+            val declarations = JSONArray()
+            tools.take(80).forEach { tool ->
+                val schema = runCatching { JSONObject(tool.parametersJsonSchema) }.getOrDefault(JSONObject())
+                val declaration = JSONObject()
+                    .put("name", tool.name.take(64))
+                    .put("description", tool.description.take(1000))
+                if (schema.length() > 0 && schema.optJSONObject("properties")?.length() != 0) {
+                    declaration.put("parameters", schema)
+                }
+                declarations.put(declaration)
+            }
             val body = JSONObject()
-                .put("message", latest)
-                .put("mode", if (latest.startsWith("BHARAT FORM AI MODE:")) "form" else "assistant")
-                .put("history", prior)
-                .put("agentSystem", system.take(8000))
+                .put("system", system.take(16000))
+                .put("contents", contents)
+                .put("tools", declarations)
             val responseText = try {
-                val connection = (URL("https://bharat-ai-api.gyarasigujjar57.workers.dev/api/chat/stream")
+                val connection = (URL("https://bharat-ai-api.gyarasigujjar57.workers.dev/api/mika/turn")
                     .openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 15000
@@ -120,29 +152,39 @@ internal class MikaAgentRuntime(private val webPort: MikaReadOnlyWebPort) {
                     val detail = runCatching { JSONObject(raw).optString("error") }.getOrDefault("")
                     throw ModelError.Server(code, detail.ifBlank { raw.take(180) })
                 }
-                parseSseText(raw)
+                raw
             } catch (e: ModelError) {
                 throw e
             } catch (e: Exception) {
                 throw ModelError.Network(e)
             }
-            if (responseText.isBlank()) throw ModelError.BadResponse("खाली जवाब मिला")
-            return ModelReply(listOf(Part.Text(responseText)), StopReason.EndTurn, null)
-        }
-
-        private fun parseSseText(raw: String): String {
-            val output = StringBuilder()
-            raw.replace("\r\n", "\n").split("\n\n").forEach { event ->
-                val data = event.lineSequence().filter { it.startsWith("data:") }
-                    .joinToString("\n") { it.removePrefix("data:").trim() }
-                if (data.isBlank() || data == "[DONE]") return@forEach
-                val packet = runCatching { JSONObject(data) }.getOrNull() ?: return@forEach
-                packet.optString("error").takeIf { it.isNotBlank() }?.let {
-                    throw ModelError.BadResponse(it)
-                }
-                output.append(packet.optString("text"))
+            val payload = runCatching { JSONObject(responseText) }
+                .getOrElse { throw ModelError.BadResponse("Cloudflare ने गलत Mika response दिया।", it) }
+            payload.optString("error").takeIf { it.isNotBlank() }?.let {
+                throw ModelError.BadResponse(it)
             }
-            return output.toString()
+            val returnedParts = payload.optJSONArray("parts") ?: throw ModelError.BadResponse("Mika response में parts नहीं मिले।")
+            val parsed = mutableListOf<Part>()
+            var callIndex = 0
+            for (i in 0 until returnedParts.length()) {
+                val item = returnedParts.optJSONObject(i) ?: continue
+                val text = item.optString("text")
+                val call = item.optJSONObject("functionCall")
+                when {
+                    call != null -> {
+                        val name = call.optString("name")
+                        if (name.isBlank()) continue
+                        val args = call.optJSONObject("args") ?: JSONObject()
+                        val id = call.optString("id").ifBlank { "mika-$callIndex-$name" }
+                        parsed += Part.ToolCall(id, name, args.toString())
+                        callIndex++
+                    }
+                    text.isNotBlank() -> parsed += Part.Text(text)
+                }
+            }
+            if (parsed.isEmpty()) throw ModelError.BadResponse("Gemini से खाली Mika response मिला।")
+            val hasCalls = parsed.any { it is Part.ToolCall }
+            return ModelReply(parsed, if (hasCalls) StopReason.ToolUse else StopReason.EndTurn, null)
         }
     }
 
