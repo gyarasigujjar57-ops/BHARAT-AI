@@ -136,7 +136,7 @@ class BharatAccessibilityService : AccessibilityService() {
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
         lastFillResult = ""
-        updateAssistOverlay("आपकी जाँची हुई जानकारी कतार में है। Chrome में खुले फॉर्म पर सामान्य टेक्स्ट/टिक बॉक्स मिलान होगा।")
+        updateAssistOverlayFromApp("आपकी जाँची हुई जानकारी कतार में है। Chrome में खुले फॉर्म पर सामान्य टेक्स्ट/टिक बॉक्स मिलान होगा।")
         return """{"ok":true,"queued":true,"message":"Return to Chrome to fill visible fields"}"""
     }
 
@@ -156,7 +156,7 @@ class BharatAccessibilityService : AccessibilityService() {
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
         lastFillResult = ""
-        removeAssistOverlay()
+        Handler(Looper.getMainLooper()).post { removeAssistOverlay() }
     }
 
     private var overlayView: View? = null
@@ -264,7 +264,7 @@ class BharatAccessibilityService : AccessibilityService() {
     }
 
     fun updateAssistOverlayFromApp(message: String) {
-        updateAssistOverlay(message)
+        Handler(Looper.getMainLooper()).post { updateAssistOverlay(message) }
     }
 
     private fun updateAssistOverlay(message: String) {
@@ -326,7 +326,7 @@ class BharatAccessibilityService : AccessibilityService() {
             lastPageText = ""
             lastForegroundPackage = ""
             captureEnabled = true
-            instance?.showAssistOverlay()
+            instance?.let { service -> Handler(Looper.getMainLooper()).post { service.showAssistOverlay() } }
         }
 
         fun stopBrowserAssist() {
