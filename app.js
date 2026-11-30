@@ -782,7 +782,10 @@ chromeReadStart?.addEventListener("click", () => {
   const result = window.BharatAgent.startChromePageRead();
   if (chromeReadStatus) chromeReadStatus.textContent = result === "enabled"
     ? "Chrome पेज पढ़ना चालू है। अब Chrome में सरकारी वेबसाइट खोलें; फिर BHARAT AI में लौटकर सवाल भेजें।"
-    : "पहले Android Settings में BHARAT AI Screen Reader की अनुमति चालू करें।";
+    : "Android Accessibility Settings खुल रही हैं। BHARAT AI Screen Reader चालू करके वापस आएँ और फिर यह बटन दबाएँ।";
+  if (result === "permission_required") {
+    try { window.BharatAgent.openAccessibilitySettings?.(); } catch (_) {}
+  }
 });
 chromeReadStop?.addEventListener("click", () => {
   window.BharatAgent?.stopChromePageRead?.();
