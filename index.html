@@ -53,6 +53,15 @@
     <button id="ocrToChat" type="button" disabled>जाँचा हुआ टेक्स्ट चैट में जोड़ें</button>
   </div>
   <p class="document-note">OCR गलत पढ़ सकता है। नाम, जन्मतिथि, पता, पहचान संख्या और अन्य निजी जानकारी मूल दस्तावेज़ से मिलाएँ। OTP, पासवर्ड, बैंक विवरण या UPI PIN कभी न डालें।</p>
+  <div class="chrome-page-assist">
+    <strong>Chrome वेबसाइट सहायता</strong>
+    <p>Chrome में सरकारी वेबसाइट खोलने के बाद, अपनी अनुमति से दिखाई दे रहा पेज पढ़वाएँ। पेज टेक्स्ट अस्थायी रूप से इसी फोन में रखा जाएगा।</p>
+    <div class="document-actions">
+      <button id="chromeReadStart" type="button">Chrome पेज पढ़ना चालू करें</button>
+      <button id="chromeReadStop" type="button">पढ़ना बंद करें और टेक्स्ट मिटाएँ</button>
+    </div>
+    <p id="chromeReadStatus" role="status" aria-live="polite">पेज पढ़ना बंद है।</p>
+  </div>
 </section>
 <form id="form" class="composer">
   <button id="openDocs" type="button" aria-label="दस्तावेज़ सहायता" title="दस्तावेज़ सहायता">＋</button>
