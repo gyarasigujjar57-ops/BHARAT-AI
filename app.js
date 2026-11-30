@@ -222,6 +222,33 @@ function renderAnswerWithFill(element, answer) {
     fieldInputs.push({ label: field.label, input: value });
   });
   panel.append(list);
+  const checkboxItems = Array.isArray(payload.checkboxes) ? payload.checkboxes.filter(item =>
+    item && typeof item.label === "string" && item.label.trim() &&
+    typeof item.checked === "boolean"
+  ).slice(0, 20) : [];
+  const checkboxInputs = [];
+  if (checkboxItems.length) {
+    const checkboxHeading = document.createElement("strong");
+    checkboxHeading.textContent = "सामान्य टिक बॉक्स — भरने से पहले जाँचें";
+    checkboxHeading.style.display = "block";
+    checkboxHeading.style.marginTop = "10px";
+    panel.append(checkboxHeading);
+    checkboxItems.forEach(item => {
+      const label = document.createElement("label");
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "8px";
+      label.style.margin = "8px 0";
+      const control = document.createElement("input");
+      control.type = "checkbox";
+      control.checked = item.checked;
+      const text = document.createElement("span");
+      text.textContent = item.label;
+      label.append(control, text);
+      panel.append(label);
+      checkboxInputs.push({ label: item.label, input: control });
+    });
+  }
   const manualSteps = Array.isArray(payload.manual_steps)
     ? payload.manual_steps.filter(step => typeof step === "string" && step.trim()).slice(0, 20)
     : [];
@@ -240,7 +267,7 @@ function renderAnswerWithFill(element, answer) {
   }
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "जाँची हुई जानकारी Chrome फॉर्म में भरें";
+  button.textContent = "जाँची हुई जानकारी और सामान्य टिक बॉक्स भरें";
   const status = document.createElement("p");
   status.setAttribute("role", "status");
   button.addEventListener("click", () => {
@@ -251,10 +278,13 @@ function renderAnswerWithFill(element, answer) {
     button.disabled = true;
     status.textContent = "मिलान वाले फ़ील्ड भरे जा रहे हैं…";
     try {
-      const reviewedFields = fieldInputs.map(item => ({ label: item.label, value: item.input.value.trim() })).filter(item => item.value);
+      const reviewedFields = [
+        ...fieldInputs.map(item => ({ label: item.label, value: item.input.value.trim() })).filter(item => item.value),
+        ...checkboxInputs.map(item => ({ label: item.label, value: item.input.checked ? "__CHECKED__" : "__UNCHECKED__" }))
+      ];
       const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(reviewedFields)));
       if (result.queued) {
-        status.textContent = "जानकारी कतार में रखी गई है। अब Chrome में वापस जाएँ; ऐप केवल दिख रहे टेक्स्ट फ़ील्ड भरेगा। फिर BHARAT AI में लौटकर परिणाम जाँचें।";
+        status.textContent = "जाँची हुई जानकारी कतार में है। Chrome में लौटें; ऐप मिलान वाले टेक्स्ट फ़ील्ड और सामान्य टिक बॉक्स पर काम करेगा। सहमति/घोषणा/Submit नहीं छुएगा। फिर परिणाम जाँचें।";
       } else {
         status.textContent = "फॉर्म भरना शुरू नहीं हुआ: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
       }
@@ -277,7 +307,7 @@ function renderAnswerWithFill(element, answer) {
             .map(item => item.label + ": " + item.status).join(" · ").slice(0, 500)
         : "";
       status.textContent = result.ok
-        ? filled + "/" + total + " टेक्स्ट फ़ील्ड भरे। " +
+        ? filled + "/" + total + " फ़ील्ड/सामान्य टिक बॉक्स पूरे हुए। " +
           (details ? "बाकी: " + details + "। " : "") +
           "Dropdown, तारीख और दस्तावेज़ अपलोड स्वयं जाँचें। कोई Submit नहीं किया गया।"
         : "परिणाम: " + String(result.error || "कुछ फ़ील्ड नहीं भरे गए।");
