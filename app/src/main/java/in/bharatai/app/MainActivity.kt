@@ -59,7 +59,7 @@ class MainActivity : Activity() {
             }
         }
         browser.webChromeClient = WebChromeClient()
-
+        // This bridge exposes task state only; it cannot read documents or submit forms.\n        browser.addJavascriptInterface(\n            BharatAgentJsBridge(BharatAgentRuntime()),\n            "BharatAgent"\n        )\n
         setContentView(browser)
         browser.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
     }
