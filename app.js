@@ -287,7 +287,11 @@ function likelyNeedsLiveSearch(message) {
 async function ask(question) {
   hideWelcome();
   const requestMode = detectRequestMode(question);
-  if (requestMode === "form") startNativeServiceTask(question);
+  if (requestMode === "form") {
+    startNativeServiceTask(question);
+    const panel = document.querySelector("#documentPanel");
+    if (panel) panel.hidden = false;
+  }
   const history = getHistory();
   addMessage(question, "user");
   const reply = addMessage("", "bot");
@@ -441,7 +445,9 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
     }
     if (output) output.value = combined.trim();
     if (copyButton) copyButton.disabled = !combined.trim();
-    setOcrStatus("पढ़ना पूरा हुआ। टेक्स्ट नीचे केवल इसी डिवाइस के पेज में है। मूल दस्तावेज़ से जाँचें।");
+    const addToChatButton = document.querySelector("#ocrToChat");
+    if (addToChatButton) addToChatButton.disabled = !combined.trim();
+    setOcrStatus("पढ़ना पूरा हुआ। टेक्स्ट इसी डिवाइस पर है। मूल दस्तावेज़ से जाँचें; AI को भेजने से पहले निजी जानकारी हटाएँ।");
   } catch (error) {
     setOcrStatus("OCR पूरा नहीं हुआ: " + error.message);
   } finally {
