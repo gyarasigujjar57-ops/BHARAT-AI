@@ -620,7 +620,9 @@ export default {
       return json({ error: "संदेश का डेटा सही नहीं है। दोबारा भेजें।" }, 400);
     }
 
-    if (url.pathname === "/api/mika/turn") return await handleMikaTurn(env, body);\n\n    let message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
+    if (url.pathname === "/api/mika/turn") return await handleMikaTurn(env, body);
+
+    let message = typeof body.message === "string" ? body.message.trim().slice(0, 4000) : "";
     const requestMode = body.mode === "form" ? "form" : "assistant";
     if (requestMode === "form" && !message.startsWith("BHARAT FORM AI MODE:")) {
       message = "BHARAT FORM AI MODE: " + message;
