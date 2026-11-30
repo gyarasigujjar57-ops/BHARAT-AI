@@ -1,1 +1,10 @@
-const C="bharat-ai-v6",A=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./assets/snake-king.svg"];self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A))));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x))))));self.addEventListener("fetch",e=>{if(e.request.method==="GET")e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request)))})
+const C="bharat-ai-shell-v2";
+const A=["./index.html","./styles.css","./app.js","./manifest.webmanifest"];
+self.addEventListener("install",event=>event.waitUntil(caches.open(C).then(cache=>cache.addAll(A))));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==C).map(key=>caches.delete(key))))));
+self.addEventListener("fetch",event=>{
+  if(event.request.method!=="GET") return;
+  const url=new URL(event.request.url);
+  if(url.origin!==self.location.origin) return;
+  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)));
+});
