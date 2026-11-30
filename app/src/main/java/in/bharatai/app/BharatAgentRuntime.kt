@@ -39,6 +39,7 @@ internal class BharatAgentJsBridge(
     private val tasks: BharatAgentRuntime,
     private val mika: MikaAgentRuntime,
     private val onOpenAccessibilitySettings: () -> Unit,
+    private val onOpenChromeUrl: (String) -> Unit,
     private val onMikaReply: (String, Boolean, String) -> Unit
 ) {
     private val executor = Executors.newSingleThreadExecutor()
@@ -67,6 +68,17 @@ internal class BharatAgentJsBridge(
     fun openAccessibilitySettings(): String {
         onOpenAccessibilitySettings()
         return "opened"
+    }
+
+    @JavascriptInterface
+    fun openChromeUrl(url: String?): String {
+        val parsed = runCatching { android.net.Uri.parse(url.orEmpty()) }.getOrNull()
+            ?: return "invalid_url"
+        if (!parsed.scheme.equals("https", ignoreCase = true) || parsed.host.isNullOrBlank()) {
+            return "https_only"
+        }
+        onOpenChromeUrl(parsed.toString())
+        return "opening"
     }
 
     @JavascriptInterface
