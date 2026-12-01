@@ -403,6 +403,7 @@ class BharatAccessibilityService : AccessibilityService() {
                 lastForegroundPackage = ""
                 pendingFillJson = ""
                 pendingOriginalFields = ""
+                pendingExpectedPageFingerprint = ""
                 pendingFillAttempts = 0
                 cumulativeFillResults.clear()
                 lastFillResult = ""
