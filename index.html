@@ -9,6 +9,7 @@
 <div class="app">
 <header class="topbar">
   <div class="brandmark">भा</div><div class="brandtext"><strong>BHARAT AI</strong><button id="connection" class="connection" type="button" aria-live="polite">AI कनेक्शन जाँचें</button></div>
+  <button id="offlineAgentToggle" class="offline-agent-toggle" type="button" aria-expanded="false" aria-controls="offlineAgentPanel">◉ Offline Agent</button>
   <button id="reset" class="newchat" aria-label="नई चैट" title="नई चैट">＋</button>
   <button id="menuToggle" class="menu-toggle" aria-label="अधिक विकल्प" aria-expanded="false" title="अधिक विकल्प">⋮</button>
 </header>
@@ -19,6 +20,27 @@
   <button type="button" data-menu-action="settings">⚙ Settings</button>
   <button type="button" data-menu-action="help">ⓘ Help और Privacy</button>
 </div>
+<section id="offlineAgentPanel" class="offline-agent-panel" hidden aria-label="अलग Offline Agent workspace">
+  <div class="offline-agent-head">
+    <div><strong>Offline Agent</strong><small>अलग local workspace · Mika Online से अलग</small></div>
+    <button id="offlineAgentClose" type="button" aria-label="बंद करें">×</button>
+  </div>
+  <p id="offlineAgentStatus" class="offline-agent-status">स्थानीय runtime की स्थिति जाँची जा रही है…</p>
+  <div id="offlineAgentMessages" class="offline-agent-messages" aria-live="polite">
+    <p class="offline-agent-intro">यह workspace इंटरनेट request नहीं भेजता। अभी समय, तारीख, साधारण गणना और अस्थायी नोट उपलब्ध हैं।</p>
+  </div>
+  <form id="offlineAgentForm" class="offline-agent-form">
+    <input id="offlineAgentInput" type="text" maxlength="500" autocomplete="off" placeholder="Offline command लिखें…" aria-label="Offline command">
+    <button type="submit">चलाएँ</button>
+  </form>
+  <div class="offline-agent-examples">
+    <button type="button" data-offline-command="समय बताओ">समय</button>
+    <button type="button" data-offline-command="आज की तारीख बताओ">तारीख</button>
+    <button type="button" data-offline-command="25 + 17">गणना</button>
+    <button type="button" data-offline-command="नोट दिखाओ">नोट</button>
+  </div>
+  <p class="offline-agent-warning">ध्यान दें: local AI model, offline voice और दूसरे ऐप्स का phone control अभी जुड़े नहीं हैं। यह शुरुआती offline command engine है, पूर्ण offline AI नहीं।</p>
+</section>
 <section id="utilityPanel" class="utility-panel" hidden aria-live="polite">
   <div class="utility-head"><strong id="utilityTitle">BHARAT AI</strong><button id="utilityClose" type="button" aria-label="बंद करें">×</button></div>
   <div id="utilityContent" class="utility-content"></div>
@@ -36,7 +58,37 @@
   </section>
 
 </main>
+
+<section id="documentPanel" class="document-panel" hidden aria-label="दस्तावेज़ सहायता">
+  <div class="document-panel-head">
+    <strong>फॉर्म और दस्तावेज़ सहायता</strong>
+    <button id="closeDocs" type="button" aria-label="बंद करें">×</button>
+  </div>
+  <p>फोटो या PDF चुनें। OCR इसी डिवाइस पर चलेगा; फ़ाइल अपने-आप AI सर्वर पर नहीं भेजी जाएगी।</p>
+  <input id="formDocs" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple>
+  <button id="runOcr" type="button">दस्तावेज़ का टेक्स्ट पढ़ें</button>
+  <p id="ocrStatus" role="status" aria-live="polite">अभी कोई दस्तावेज़ नहीं चुना गया।</p>
+  <label for="ocrText">पहचाना गया टेक्स्ट — भेजने से पहले निजी जानकारी हटाकर जाँचें</label>
+  <textarea id="ocrText" rows="6" placeholder="OCR का परिणाम यहाँ दिखेगा…"></textarea>
+  <div class="document-actions">
+    <button id="copyOcr" type="button" disabled>सुरक्षित टेक्स्ट कॉपी करें</button>
+    <button id="ocrToChat" type="button" disabled>जाँचा हुआ टेक्स्ट चैट में जोड़ें</button>
+    <button id="clearTemporaryFormData" type="button">काम पूरा — अस्थायी फॉर्म डेटा मिटाएँ</button>
+  </div>
+  <p class="document-note">OCR गलत पढ़ सकता है। नाम, जन्मतिथि, पता, पहचान संख्या और अन्य निजी जानकारी मूल दस्तावेज़ से मिलाएँ। OTP, पासवर्ड, बैंक विवरण या UPI PIN कभी न डालें।</p>
+  <div class="chrome-page-assist">
+    <strong>Chrome वेबसाइट सहायता</strong>
+    <p>पहले पढ़ना चालू करें, फिर Chrome में सरकारी वेबसाइट खोलें। पेज टेक्स्ट अपने-आप नहीं भेजा जाएगा। केवल ‘अगले सवाल में यह पेज जोड़ें’ दबाने पर एक बार भेजा जाएगा; संवेदनशील जानकारी न भेजें। पढ़ना बंद करने पर फोन की अस्थायी कॉपी साफ होगी।</p>
+    <div class="document-actions">
+      <button id="chromeReadStart" type="button">Chrome पेज पढ़ना चालू करें</button>
+      <button id="useChromePageNext" type="button">अगले सवाल में यह पेज जोड़ें</button>
+      <button id="chromeReadStop" type="button">पढ़ना बंद करें और टेक्स्ट मिटाएँ</button>
+    </div>
+    <p id="chromeReadStatus" role="status" aria-live="polite">पेज पढ़ना बंद है।</p>
+  </div>
+</section>
 <form id="form" class="composer">
+  <button id="openDocs" type="button" aria-label="दस्तावेज़ सहायता" title="दस्तावेज़ सहायता">＋</button>
   <textarea id="message" rows="1" maxlength="4000" placeholder="यहाँ अपना सवाल लिखें..." required aria-label="अपना संदेश लिखें"></textarea>
   <button id="send" type="submit" aria-label="भेजें">↑</button>
 </form>

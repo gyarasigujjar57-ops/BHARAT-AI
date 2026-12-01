@@ -5,13 +5,69 @@ const input = document.querySelector("#message");
 const send = document.querySelector("#send");
 const connection = document.querySelector("#connection");
 let activeMode = "assistant";
+const mikaPendingReplies = new Map();
+let includeChromePageNext = false;
+let mikaRequestSequence = 0;
+window.onMikaReply = (requestId, ok, answer) => {
+  const pending = mikaPendingReplies.get(String(requestId));
+  if (!pending) return;
+  mikaPendingReplies.delete(String(requestId));
+  clearTimeout(pending.timer);
+  const overlayText = String(answer || "").replace(/\[\[BHARAT_FORM_FILL\]\][\s\S]*?\[\[\/BHARAT_FORM_FILL\]\]/gi, "").replace(/\s+/g, " ").trim().slice(0, 240);
+  try { window.BharatAgent?.updateFormOverlayStatus?.(ok ? "BHARAT AI: " + overlayText : "BHARAT AI: " + overlayText); } catch (_) {}
+  if (ok) pending.resolve(String(answer || ""));
+  else pending.reject(new Error(String(answer || "Mika Agent अनुरोध पूरा नहीं कर पाया।")));
+};
+function askMikaNative(question, history, pageText = "") {
+  return new Promise((resolve, reject) => {
+    if (!window.BharatAgent?.runMikaChat) { reject(new Error("Mika native bridge उपलब्ध नहीं है।")); return; }
+    const requestId = "mika-" + (++mikaRequestSequence) + "-" + Date.now();
+    const timer = setTimeout(() => {
+      mikaPendingReplies.delete(requestId);
+      reject(new Error("Mika Agent का जवाब समय पर नहीं आया।"));
+    }, 90000);
+    mikaPendingReplies.set(requestId, { resolve, reject, timer });
+    try {
+      const state = window.BharatAgent.runMikaChat(requestId, String(question || ""), JSON.stringify(history || []), String(pageText || ""));
+      if (state !== "started") {
+        clearTimeout(timer);
+        mikaPendingReplies.delete(requestId);
+        reject(new Error("Mika Agent शुरू नहीं हो पाया।"));
+      }
+    } catch (error) {
+      clearTimeout(timer);
+      mikaPendingReplies.delete(requestId);
+      reject(error);
+    }
+  });
+}
 // One unified BHARAT AI interface. Form intent is detected automatically or
 // set internally by document/portal helper actions; no visible mode switch.
 function setMode(mode) { activeMode = mode === "form" ? "form" : "assistant"; }
+function detectServiceCategory(question) {
+  const q = String(question || "").toLowerCase();
+  if (/\bpan\b|पैन कार्ड/.test(q)) return "pan";
+  if (/e.?mitra|ई.?मित्र/.test(q)) return "emitra";
+  if (/certificate|प्रमाणपत्र|जाति प्रमाण|मूल निवास|आय प्रमाण/.test(q)) return "certificate";
+  if (/recruitment|bharti|भर्ती|नौकरी|आवेदन/.test(q)) return "recruitment";
+  if (/scholarship|छात्रवृत्ति|स्कॉलरशिप/.test(q)) return "scholarship";
+  if (/pension|पेंशन/.test(q)) return "pension";
+  if (/farmer|किसान|कृषि/.test(q)) return "farmer";
+  if (/vehicle|driving licence|ड्राइविंग लाइसेंस|वाहन/.test(q)) return "vehicle";
+  return "other";
+}
+function startNativeServiceTask(question) {
+  if (!window.BharatAgent?.startServiceTask) return null;
+  try {
+    return JSON.parse(window.BharatAgent.startServiceTask(
+      detectServiceCategory(question), String(question || "").slice(0, 240)
+    ));
+  } catch (_) { return null; }
+}
 function detectRequestMode(question) {
   const q = String(question || "").toLowerCase();
   const formTerms = [
-    "form", "आवेदन", "भरना है", "भरने में", "भर्ती", "नौकरी का आवेदन",
+    "form", "pan", "pan card", "पैन", "e-mitra", "emitra", "ई-मित्र", "आवेदन", "भरना है", "भरने में", "भर्ती", "नौकरी का आवेदन",
     "प्रमाणपत्र", "जाति प्रमाणपत्र", "आय प्रमाणपत्र", "मूल निवास",
     "छात्रवृत्ति", "स्कॉलरशिप", "पेंशन", "लाइसेंस", "रजिस्ट्रेशन",
     "admit card", "सरकारी योजना", "सरकारी पोर्टल", "आवेदन करना"
@@ -53,6 +109,20 @@ function getHistory() {
 }
 
 // Render common Markdown safely: no raw HTML is ever inserted into the page.
+function bindExternalLink(link, url) {
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.addEventListener("click", event => {
+    if (!window.BharatAgent?.openChromeUrl) return;
+    event.preventDefault();
+    try {
+      const result = window.BharatAgent.openChromeUrl(url);
+      if (result !== "opening") link.title = "केवल HTTPS वेबसाइट खोली जा सकती है।";
+    } catch (_) { link.title = "वेबसाइट नहीं खुल सकी।"; }
+  });
+}
+
 function appendInline(parent, text) {
   const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<]+|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
   let last = 0, match;
@@ -63,18 +133,14 @@ function appendInline(parent, text) {
       const parsed = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
       if (parsed) {
         const link = document.createElement("a");
-        link.href = parsed[2];
+        bindExternalLink(link, parsed[2]);
         link.textContent = parsed[1];
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
         parent.append(link);
       }
     } else if (/^https?:\/\//i.test(token)) {
       const link = document.createElement("a");
-      link.href = token;
+      bindExternalLink(link, token);
       link.textContent = token;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
       parent.append(link);
     } else {
       const node = token.startsWith("**") ? document.createElement("strong")
@@ -118,6 +184,146 @@ function renderMarkdown(element, markdown) {
 }
 
 // Read the real token stream from the backend; no simulated typing.
+function renderAnswerWithFill(element, answer) {
+  const match = String(answer || "").match(/\[\[BHARAT_FORM_FILL\]\]([\s\S]*?)\[\[\/BHARAT_FORM_FILL\]\]/i);
+  const cleanAnswer = match ? String(answer).replace(match[0], "").trim() : String(answer || "");
+  renderMarkdown(element, cleanAnswer);
+  if (!match) return;
+  let payload;
+  try { payload = JSON.parse(match[1].trim()); } catch (_) { return; }
+  const fields = Array.isArray(payload.fields) ? payload.fields.filter(item =>
+    item && typeof item.label === "string" && typeof item.value === "string" &&
+    item.label.trim() && item.value.trim()
+  ).slice(0, 40) : [];
+  const checkboxItems = Array.isArray(payload.checkboxes) ? payload.checkboxes.filter(item =>
+    item && typeof item.label === "string" && item.label.trim() &&
+    typeof item.checked === "boolean"
+  ).slice(0, 20) : [];
+  const manualSteps = Array.isArray(payload.manual_steps)
+    ? payload.manual_steps.filter(step => typeof step === "string" && step.trim()).slice(0, 20)
+    : [];
+  if (!fields.length && !checkboxItems.length && !manualSteps.length) return;
+  const panel = document.createElement("section");
+  panel.className = "form-fill-review";
+  const heading = document.createElement("strong");
+  heading.textContent = "फॉर्म में भरने के लिए प्रस्तावित जानकारी";
+  panel.append(heading);
+  const note = document.createElement("p");
+  note.textContent = "हर नाम और मान जाँचें। बटन दबाने पर केवल मिलान वाले टेक्स्ट बॉक्स भरेंगे; कोई Submit, भुगतान या घोषणा नहीं होगी।";
+  panel.append(note);
+  const list = document.createElement("div");
+  const fieldInputs = [];
+  fields.forEach(field => {
+    const item = document.createElement("label");
+    item.style.display = "grid";
+    item.style.gap = "4px";
+    item.style.margin = "8px 0";
+    const name = document.createElement("span");
+    name.textContent = field.label;
+    const value = document.createElement("input");
+    value.type = "text";
+    value.autocomplete = "off";
+    value.maxLength = 500;
+    value.value = field.value;
+    value.setAttribute("aria-label", field.label + " की जाँच की गई जानकारी");
+    item.append(name, value);
+    list.append(item);
+    fieldInputs.push({ label: field.label, input: value });
+  });
+  panel.append(list);
+  const checkboxInputs = [];
+  if (checkboxItems.length) {
+    const checkboxHeading = document.createElement("strong");
+    checkboxHeading.textContent = "सामान्य टिक बॉक्स — भरने से पहले जाँचें";
+    checkboxHeading.style.display = "block";
+    checkboxHeading.style.marginTop = "10px";
+    panel.append(checkboxHeading);
+    checkboxItems.forEach(item => {
+      const label = document.createElement("label");
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "8px";
+      label.style.margin = "8px 0";
+      const control = document.createElement("input");
+      control.type = "checkbox";
+      control.checked = item.checked;
+      const text = document.createElement("span");
+      text.textContent = item.label;
+      label.append(control, text);
+      panel.append(label);
+      checkboxInputs.push({ label: item.label, input: control });
+    });
+  }
+  if (manualSteps.length) {
+    const manualHeading = document.createElement("strong");
+    manualHeading.textContent = "ये काम आपको स्वयं पूरे करने होंगे";
+    manualHeading.style.display = "block";
+    manualHeading.style.marginTop = "10px";
+    const manualList = document.createElement("ul");
+    manualSteps.forEach(step => {
+      const item = document.createElement("li");
+      item.textContent = step.slice(0, 240);
+      manualList.append(item);
+    });
+    panel.append(manualHeading, manualList);
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "जाँची हुई जानकारी और सामान्य टिक बॉक्स भरें";
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  button.addEventListener("click", () => {
+    if (!window.BharatAgent?.fillChromeFields) {
+      status.textContent = "Android फॉर्म-फिल सुविधा उपलब्ध नहीं है।";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "मिलान वाले फ़ील्ड भरे जा रहे हैं…";
+    try {
+      const reviewedFields = [
+        ...fieldInputs.map(item => ({ label: item.label, value: item.input.value.trim() })).filter(item => item.value),
+        ...checkboxInputs.map(item => ({ label: item.label, value: item.input.checked ? "__CHECKED__" : "__UNCHECKED__" }))
+      ];
+      const result = JSON.parse(window.BharatAgent.fillChromeFields(JSON.stringify(reviewedFields)));
+      if (result.queued) {
+        status.textContent = "जाँची हुई जानकारी कतार में है। Chrome में लौटें; ऐप मिलान वाले टेक्स्ट फ़ील्ड और सामान्य टिक बॉक्स पर काम करेगा। सहमति/घोषणा/Submit नहीं छुएगा। फिर परिणाम जाँचें।";
+      } else {
+        status.textContent = "फॉर्म भरना शुरू नहीं हुआ: " + String(result.error || "अनुमति या Chrome पेज जाँचें।");
+      }
+    } catch (_) {
+      status.textContent = "फॉर्म भरने का परिणाम नहीं मिला। वेबसाइट और अनुमति जाँचें।";
+    } finally { button.disabled = false; }
+  });
+  const checkButton = document.createElement("button");
+  checkButton.type = "button";
+  checkButton.textContent = "Chrome में भरने का परिणाम जाँचें";
+  checkButton.addEventListener("click", () => {
+    try {
+      const raw = window.BharatAgent?.getChromeFillResult?.() || "";
+      if (!raw) { status.textContent = "अभी परिणाम नहीं मिला। Chrome में फॉर्म खुला रखें और फिर जाँचें।"; return; }
+      const result = JSON.parse(raw);
+      const filled = Number(result.filled || 0);
+      const total = Number(result.requested || fields.length);
+      const details = Array.isArray(result.results)
+        ? result.results.filter(item => item.status !== "filled")
+            .map(item => item.label + ": " + item.status).join(" · ").slice(0, 500)
+        : "";
+      const verified = Number(result.verified || 0);
+      status.textContent = result.ok
+        ? (result.complete ? "सभी " : "केवल ") + verified + "/" + total +
+          " फ़ील्ड ताज़ा पढ़कर सत्यापित हुए। " +
+          (details ? "बाकी: " + details + "। " : "") +
+          "Dropdown, तारीख और दस्तावेज़ अपलोड स्वयं जाँचें। कोई Submit नहीं किया गया।"
+        : "सुरक्षा के लिए प्रक्रिया रोकी गई: " +
+          String(result.error || "पेज बदल गया या परिणाम सत्यापित नहीं हुआ।") +
+          " पेज दोबारा पढ़ें और फिर प्रयास करें।";
+    } catch (_) { status.textContent = "परिणाम पढ़ा नहीं जा सका।"; }
+  });
+  panel.append(button, checkButton, status);
+  element.append(panel);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 async function readLiveReply(response, element) {
   let activity = element.querySelector(".live-activity");
   const streamText = document.createElement("span");
@@ -233,6 +439,12 @@ function likelyNeedsLiveSearch(message) {
 
 async function ask(question) {
   hideWelcome();
+  const requestMode = detectRequestMode(question);
+  if (requestMode === "form") {
+    startNativeServiceTask(question);
+    const panel = document.querySelector("#documentPanel");
+    if (panel) panel.hidden = false;
+  }
   const history = getHistory();
   addMessage(question, "user");
   const reply = addMessage("", "bot");
@@ -251,27 +463,45 @@ async function ask(question) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 90000);
   try {
-    const response = await fetch(API_BASE_URL + "/api/chat/stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: detectRequestMode(question) === "form" ? "BHARAT FORM AI MODE: " + question : question,
-        mode: detectRequestMode(question),
-        history, language: "hi"
-      }),
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      let err = {};
-      try { err = await response.json(); } catch (_) {}
-      throw new Error(err.error || err.message || ("सर्वर त्रुटि " + response.status));
+    let liveText = "";
+    const agentQuestion = detectRequestMode(question) === "form"
+      ? "BHARAT FORM AI MODE: " + question : question;
+    if (window.BharatAgent?.runMikaChat) {
+      activity.textContent = "Mika Agent और AI जवाब तैयार कर रहे हैं…";
+      const chromePageText = includeChromePageNext
+        ? (window.BharatAgent.readChromePage?.() || "") : "";
+      includeChromePageNext = false;
+      try {
+        liveText = String(await askMikaNative(agentQuestion, history, chromePageText)).trim();
+      } finally {
+        if (chromePageText) {
+          try { window.BharatAgent.stopChromePageRead?.(); } catch (_) {}
+          if (chromeReadStatus) chromeReadStatus.textContent = "पेज का टेक्स्ट एक सवाल के लिए भेजा गया और फोन की अस्थायी कॉपी साफ कर दी गई।";
+        }
+      }
+    } else {
+      const response = await fetch(API_BASE_URL + "/api/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: agentQuestion,
+          mode: detectRequestMode(question) === "form" ? "form" : "assistant",
+          history, language: "hi"
+        }),
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        let err = {};
+        try { err = await response.json(); } catch (_) {}
+        throw new Error(err.error || err.message || ("सर्वर त्रुटि " + response.status));
+      }
+      liveText = String(await readLiveReply(response, reply)).trim();
     }
-    const liveText = String(await readLiveReply(response, reply)).trim();
     if (!liveText) throw new Error("AI से खाली जवाब मिला।");
     delete reply.dataset.pending;
     reply.classList.remove("thinking");
     reply.removeAttribute("aria-label");
-    renderMarkdown(reply, liveText);
+    renderAnswerWithFill(reply, liveText);
   } catch (error) {
     reply.dataset.failed = "true";
     reply.classList.remove("thinking");
@@ -325,7 +555,7 @@ async function readPdfLocally(file, worker) {
   if (!window.pdfjsLib) throw new Error("PDF reader लोड नहीं हुआ। इंटरनेट जाँचकर refresh करें।");
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const pageCount = Math.min(pdf.numPages, 10);
+  const pageCount = Math.min(pdf.numPages, 50);
   let output = "";
   for (let pageNo = 1; pageNo <= pageCount; pageNo++) {
     setOcrStatus(file.name + " — पेज " + pageNo + "/" + pageCount + " पढ़ रहा है…");
@@ -355,8 +585,8 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
   const output = document.querySelector("#ocrText");
   const copyButton = document.querySelector("#copyOcr");
   if (!files.length) { setOcrStatus("पहले फोटो या PDF चुनें।"); return; }
-  if (files.length > 5) { setOcrStatus("एक बार में अधिकतम 5 फाइलें चुनें।"); return; }
-  if (files.some(file => file.size > 8 * 1024 * 1024)) { setOcrStatus("कोई फाइल 8 MB से बड़ी है। छोटी फाइल चुनें।"); return; }
+  if (files.length > 10) { setOcrStatus("एक बार में अधिकतम 10 फाइलें चुनें।"); return; }
+  if (files.some(file => file.size > 20 * 1024 * 1024)) { setOcrStatus("कोई फाइल 20 MB से बड़ी है। छोटी फाइल चुनें।"); return; }
   const runButton = document.querySelector("#runOcr");
   runButton.disabled = true;
   if (copyButton) copyButton.disabled = true;
@@ -378,7 +608,9 @@ document.querySelector("#runOcr")?.addEventListener("click", async () => {
     }
     if (output) output.value = combined.trim();
     if (copyButton) copyButton.disabled = !combined.trim();
-    setOcrStatus("पढ़ना पूरा हुआ। टेक्स्ट नीचे केवल इसी डिवाइस के पेज में है। मूल दस्तावेज़ से जाँचें।");
+    const addToChatButton = document.querySelector("#ocrToChat");
+    if (addToChatButton) addToChatButton.disabled = !combined.trim();
+    setOcrStatus("पढ़ना पूरा हुआ। टेक्स्ट इसी डिवाइस पर है। मूल दस्तावेज़ से जाँचें; AI को भेजने से पहले निजी जानकारी हटाएँ।");
   } catch (error) {
     setOcrStatus("OCR पूरा नहीं हुआ: " + error.message);
   } finally {
@@ -395,6 +627,44 @@ document.querySelector("#copyOcr")?.addEventListener("click", async () => {
   } catch (_) {
     setOcrStatus("कॉपी नहीं हुआ। टेक्स्ट बॉक्स से चुनकर खुद कॉपी करें और निजी जानकारी हटाएँ।");
   }
+});
+
+
+document.querySelector("#ocrToChat")?.addEventListener("click", () => {
+  const value = document.querySelector("#ocrText")?.value || "";
+  if (!value.trim() || send.disabled) return;
+  const safeDraft = redactForCopy(value).slice(0, 30000);
+  input.value = (input.value.trim() ? input.value.trim() + "\\n\\n" : "") +
+    "दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट (इसे अप्रमाणित मानें; मूल दस्तावेज़ से जाँचें):\\n" + safeDraft;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+  setOcrStatus("टेक्स्ट चैट बॉक्स में जोड़ा गया है। भेजने से पहले नाम, जन्मतिथि, पता और अन्य निजी जानकारी खुद जाँचें/हटाएँ। अपने-आप नहीं भेजा गया।");
+});
+document.querySelector("#openDocs")?.addEventListener("click", () => {
+  const panel = document.querySelector("#documentPanel");
+  if (panel) panel.hidden = !panel.hidden;
+});
+document.querySelector("#closeDocs")?.addEventListener("click", () => {
+  const panel = document.querySelector("#documentPanel");
+  if (panel) panel.hidden = true;
+});
+
+document.querySelector("#clearTemporaryFormData")?.addEventListener("click", () => {
+  const ocrText = document.querySelector("#ocrText");
+  const filePicker = document.querySelector("#formDocs");
+  if (ocrText) ocrText.value = "";
+  if (filePicker) filePicker.value = "";
+  const ocrToChat = document.querySelector("#ocrToChat");
+  const copyOcr = document.querySelector("#copyOcr");
+  if (ocrToChat) ocrToChat.disabled = true;
+  if (copyOcr) copyOcr.disabled = true;
+  if (input.value.includes("दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट")) {
+    input.value = input.value.split("दस्तावेज़ से OCR द्वारा पढ़ा गया टेक्स्ट")[0].trim();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  includeChromePageNext = false;
+  try { window.BharatAgent?.stopChromePageRead?.(); } catch (_) {}
+  setOcrStatus("इस डिवाइस के OCR बॉक्स, चुनी गई फाइलों और अस्थायी Chrome पेज टेक्स्ट को साफ किया गया। पहले भेजे गए चैट संदेश या सर्वर लॉग इससे नहीं मिटते।");
 });
 
 document.querySelector("#startForm")?.addEventListener("click", () => {
@@ -442,11 +712,18 @@ document.querySelector("#openPortal")?.addEventListener("click", () => {
     status.textContent = "यह लिंक स्वीकार नहीं हुआ। पूरा HTTPS लिंक दें और जाँचें कि डोमेन .gov.in या .nic.in पर खत्म होता है।";
     return;
   }
-  const opened = window.open(url.href, "_blank");
-  if (opened) opened.opener = null;
-  status.textContent = opened === null
-    ? "ब्राउज़र ने नया टैब रोका हो सकता है। अपने ब्राउज़र की अनुमति जाँचें।"
-    : "आधिकारिक डोमेन लिंक नए टैब में खोला गया।";
+  if (window.BharatAgent?.openChromeUrl) {
+    const result = window.BharatAgent.openChromeUrl(url.href);
+    status.textContent = result === "opening"
+      ? "HTTPS सरकारी पोर्टल Chrome में खोला जा रहा है।"
+      : "Chrome लिंक नहीं खोल सका: " + result;
+  } else {
+    const opened = window.open(url.href, "_blank");
+    if (opened) opened.opener = null;
+    status.textContent = opened === null
+      ? "ब्राउज़र ने नया टैब रोका हो सकता है। अपने ब्राउज़र की अनुमति जाँचें।"
+      : "पोर्टल लिंक नए टैब में खोला गया।";
+  }
 });
 const portalFieldTerms = [
   ["नाम", /\bname\b|applicant|नाम|आवेदक|प्रार्थी/i],
@@ -518,6 +795,7 @@ function bindQuickPrompts() {
 bindQuickPrompts();
 document.querySelector("#reset").addEventListener("click", () => {
   if (send.disabled) return;
+  try { window.BharatAgent?.stopServiceTask?.(); } catch (_) {}
   chat.querySelectorAll(".message").forEach(message => message.remove());
   const welcome = document.querySelector("#welcome");
   if (welcome) welcome.hidden = false;
@@ -623,3 +901,98 @@ document.querySelectorAll("[data-menu-action]").forEach(button=>button.addEventL
   if(action==="settings") openSettings();
   if(action==="help") openHelp();
 }));
+
+
+const chromeReadStart = document.querySelector("#chromeReadStart");
+const chromeReadStop = document.querySelector("#chromeReadStop");
+const useChromePageNext = document.querySelector("#useChromePageNext");
+const chromeReadStatus = document.querySelector("#chromeReadStatus");
+useChromePageNext?.addEventListener("click", () => {
+  if (!window.BharatAgent?.readChromePage) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "पहले Chrome पेज पढ़ना चालू करें और Accessibility अनुमति दें।";
+    return;
+  }
+  const page = window.BharatAgent.readChromePage() || "";
+  if (!page.trim()) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "Chrome में वेबसाइट खोलें, पेज पढ़ने दें, फिर वापस आकर दोबारा दबाएँ।";
+    return;
+  }
+  includeChromePageNext = true;
+  if (chromeReadStatus) chromeReadStatus.textContent = "अगले एक सवाल में वर्तमान Chrome पेज AI को भेजा जाएगा। अब अपना सवाल लिखकर भेजें।";
+});
+chromeReadStart?.addEventListener("click", () => {
+  if (!window.BharatAgent?.startChromePageRead) {
+    if (chromeReadStatus) chromeReadStatus.textContent = "यह सुविधा अभी Android ऐप में उपलब्ध नहीं है।";
+    return;
+  }
+  const result = window.BharatAgent.startChromePageRead();
+  if (chromeReadStatus) chromeReadStatus.textContent = result === "enabled"
+    ? "Chrome पेज पढ़ना चालू है। अब Chrome में सरकारी वेबसाइट खोलें; फिर BHARAT AI में लौटकर सवाल भेजें।"
+    : "Android Accessibility Settings खुल रही हैं। BHARAT AI Screen Reader चालू करके वापस आएँ और फिर यह बटन दबाएँ।";
+  if (result === "permission_required") {
+    try { window.BharatAgent.openAccessibilitySettings?.(); } catch (_) {}
+  }
+});
+chromeReadStop?.addEventListener("click", () => {
+  includeChromePageNext = false;
+  window.BharatAgent?.stopChromePageRead?.();
+  if (chromeReadStatus) chromeReadStatus.textContent = "Chrome पेज पढ़ना बंद है; अस्थायी पेज टेक्स्ट साफ कर दिया गया।";
+});
+
+
+// Separate Offline Agent workspace. All commands go only to the on-device runtime.
+(() => {
+  const toggle = document.querySelector("#offlineAgentToggle");
+  const panel = document.querySelector("#offlineAgentPanel");
+  const close = document.querySelector("#offlineAgentClose");
+  const status = document.querySelector("#offlineAgentStatus");
+  const messages = document.querySelector("#offlineAgentMessages");
+  const commandForm = document.querySelector("#offlineAgentForm");
+  const commandInput = document.querySelector("#offlineAgentInput");
+  if (!toggle || !panel || !commandForm || !commandInput || !messages) return;
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      closeMenu();
+      closeUtility();
+      try {
+        const raw = window.BharatAgent?.getOfflineAgentStatus?.();
+        const state = raw ? JSON.parse(raw) : null;
+        status.textContent = state?.notice || "Android ऐप का local offline bridge उपलब्ध नहीं है।";
+      } catch (_) {
+        status.textContent = "Offline runtime की स्थिति नहीं पढ़ी जा सकी।";
+      }
+      commandInput.focus();
+    }
+  }
+  function addOfflineMessage(text, role) {
+    const item = document.createElement("p");
+    item.className = "offline-message " + role;
+    item.textContent = String(text || "");
+    messages.append(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+  function runCommand(value) {
+    const command = String(value || "").trim();
+    if (!command) return;
+    addOfflineMessage(command, "user");
+    commandInput.value = "";
+    try {
+      const reply = window.BharatAgent?.runOfflineAgentCommand?.(command);
+      addOfflineMessage(reply || "Offline Agent bridge उपलब्ध नहीं है।", "agent");
+    } catch (_) {
+      addOfflineMessage("स्थानीय command चलाने में त्रुटि हुई।", "agent");
+    }
+  }
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  close?.addEventListener("click", () => setOpen(false));
+  commandForm.addEventListener("submit", event => {
+    event.preventDefault();
+    runCommand(commandInput.value);
+  });
+  panel.querySelectorAll("[data-offline-command]").forEach(button => {
+    button.addEventListener("click", () => runCommand(button.dataset.offlineCommand));
+  });
+})();

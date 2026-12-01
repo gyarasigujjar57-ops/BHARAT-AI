@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bharat_accessibility_description">When you turn on browser assistance, BHARAT AI reads visible text in Chrome and can fill clearly matched ordinary text fields only after you review and request it. It does not read other apps, submit forms, accept declarations, or make payments.</string>
+</resources>

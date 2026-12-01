@@ -1,8 +1,13 @@
 name: Build BHARAT AI APK
 on:
   push:
+    branches: [main, master, 'integration/**']
+  pull_request:
     branches: [main, master]
   workflow_dispatch:
+concurrency:
+  group: bharat-ai-android-build-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: write
@@ -21,6 +26,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check app JavaScript syntax
+        run: node --check app.js
+      - name: Compile Mika core
+        run: gradle --no-daemon :mika-core:compileKotlin
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
