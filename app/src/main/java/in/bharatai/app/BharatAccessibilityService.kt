@@ -7,6 +7,8 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
+import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -285,7 +287,7 @@ class BharatAccessibilityService : AccessibilityService() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun appendNodeText(node: AccessibilityNodeInfo, out: StringBuilder) {
-        if (!node.isVisibleToUser) return
+        if (!node.isVisibleToUser || isSensitiveNode(node)) return
         node.text?.toString()?.takeIf { it.isNotBlank() }?.let {
             if (out.isNotEmpty()) out.append('\n')
             out.append(it)
@@ -298,6 +300,25 @@ class BharatAccessibilityService : AccessibilityService() {
             val child = node.getChild(index) ?: continue
             try { appendNodeText(child, out) } finally { child.recycle() }
         }
+    }
+
+    /**
+     * Never forward password/PIN or Android-marked sensitive accessibility nodes to Mika.
+     * Adapted from the MIT-licensed Jarvis ScreenReader privacy filter.
+     */
+    private fun isSensitiveNode(node: AccessibilityNodeInfo): Boolean {
+        if (node.isPassword) return true
+        val type = node.inputType
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val passwordInput = when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+        if (passwordInput) return true
+        return Build.VERSION.SDK_INT >= 34 && node.isAccessibilityDataSensitive
     }
 
     override fun onDestroy() {
