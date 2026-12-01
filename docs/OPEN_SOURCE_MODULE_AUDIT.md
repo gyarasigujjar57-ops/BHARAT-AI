@@ -52,3 +52,12 @@ This is an audit and integration decision record, not a claim that Open Jarvis, 
 ## Reuse policy
 
 Prefer small, native Android libraries or isolated modules with MIT/Apache-2.0 licenses when they genuinely reduce work. Do not add every available repository: duplicate OCR/speech/browser stacks increase APK size, attack surface, maintenance and build failures. Keep one implementation per capability, record upstream commit/version and notices, and add a candidate only after a clean build and a measurable test. Free source code does not make hosted API calls, model hosting, SMS, storage or high-volume operation unlimited or cost-free.
+
+
+## Verified reuse applied on 2026-12-01
+
+- Source reviewed: `judejulius/jarvis` (MIT), especially `ScreenReader.kt`, `VoiceInput.kt`, `ModelDownloader.kt`, `SensitiveActions.kt`, and the Android build configuration. The project uses a separate application ID, minSdk 26, foreground microphone service, its own settings/memory model and a large voice-model download flow; copying the full app would conflict with BHARAT AI.
+- Source reviewed: `tokenarc/open-jarvis` (MIT), including its Android app Gradle setup and README. It is a separate Compose app with a different dependency/compiler stack; do not import its whole app.
+- Applied a small, targeted reuse from Jarvis's screen-reader privacy approach in `BharatAccessibilityService.kt`: page text capture now skips password/PIN input nodes and Android 14+ accessibility nodes explicitly marked sensitive before forwarding visible Chrome text to the task agent.
+- This change does not add microphone permission, always-on listening, wake-word detection, offline ASR or TTS. Those require a separately reviewed voice module, model-license review, storage budget and user opt-in.
+- sherpa-onnx remains the preferred free Apache-2.0 offline speech engine candidate. Jarvis pins its Android AAR and verifies its SHA-256 during build; this is a useful reproducible-download pattern. No Sherpa runtime or model has yet been added to BHARAT AI.
