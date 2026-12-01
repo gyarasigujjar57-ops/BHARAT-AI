@@ -49,3 +49,7 @@ This prototype is not yet production-ready. Authentication, per-user authorizati
 - Does not fetch arbitrary user URLs through the Worker. This avoids creating an unsafe server-side URL proxy.
 - User manually copies text from a blank official form; the browser maps it to a fixed set of generic field categories locally. Raw pasted labels/values are not forwarded; only generic categories can be placed into the chat composer after a separate tap.
 - No personal values are retained by the mapper, no autofill occurs, and the user must verify every field against the official portal.
+
+
+## Native offline AI and voice architecture
+See [Native Offline AI & Voice Integration Map](docs/NATIVE_OFFLINE_AI_VOICE_INTEGRATION.md) for the selected open-source components, current gaps, integration order, and real-device acceptance criteria. This is an architecture plan; native Android integration and APK build are not complete yet.
