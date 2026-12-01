@@ -120,3 +120,12 @@ This is a functional starter workspace, not completion of the Offline Agent requ
 - Failed read-back is reported as `verification_failed`; it is not counted as filled. No form submission is performed.
 - This still targets the Chrome accessibility tree only. Embedded WebView form filling, dropdowns, date pickers, file uploads, portal-specific validation and full end-to-end official-site tests remain incomplete.
 - CI for commit `afd328920402510f633da0816dce507edf57a8c6` is running; do not treat this commit as build-verified until the check finishes successfully.
+
+## Reviewed form execution guard — 2026-12-01
+
+- A queued Chrome form-fill request is now bound to a SHA-256 fingerprint of the visible Chrome accessibility text snapshot that was available when the user reviewed the proposed values.
+- Before acting, the service compares the current visible page snapshot with that fingerprint. If it differs, the queued fill is discarded and the user is asked to reread the page. This is a conservative page-change guard, not a cryptographic identity for the remote website and not a substitute for a real portal URL/origin binding.
+- Each reviewed queue is consumed before the first accessibility action so accessibility change events cannot replay the same request.
+- The result now distinguishes a processed request from complete verification and reports the number of fields whose values were read back. Partial or failed fields are not described as a completed form.
+- The app UI displays verified counts and a safety-stop reason. No submit action was added.
+- This change has not yet passed a CI build or real-device/official-portal test. The latest build run must be checked against the exact current branch head before release claims.
