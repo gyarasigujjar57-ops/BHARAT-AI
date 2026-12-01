@@ -308,11 +308,15 @@ function renderAnswerWithFill(element, answer) {
         ? result.results.filter(item => item.status !== "filled")
             .map(item => item.label + ": " + item.status).join(" · ").slice(0, 500)
         : "";
+      const verified = Number(result.verified || 0);
       status.textContent = result.ok
-        ? filled + "/" + total + " फ़ील्ड/सामान्य टिक बॉक्स पूरे हुए। " +
+        ? (result.complete ? "सभी " : "केवल ") + verified + "/" + total +
+          " फ़ील्ड ताज़ा पढ़कर सत्यापित हुए। " +
           (details ? "बाकी: " + details + "। " : "") +
           "Dropdown, तारीख और दस्तावेज़ अपलोड स्वयं जाँचें। कोई Submit नहीं किया गया।"
-        : "परिणाम: " + String(result.error || "कुछ फ़ील्ड नहीं भरे गए।");
+        : "सुरक्षा के लिए प्रक्रिया रोकी गई: " +
+          String(result.error || "पेज बदल गया या परिणाम सत्यापित नहीं हुआ।") +
+          " पेज दोबारा पढ़ें और फिर प्रयास करें।";
     } catch (_) { status.textContent = "परिणाम पढ़ा नहीं जा सका।"; }
   });
   panel.append(button, checkButton, status);
