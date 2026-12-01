@@ -56,10 +56,16 @@ internal object BharatFormFillEngine {
                 return@forEach
             }
             val (index, candidate) = matches.single()
-            val currentValue = candidate.node.text?.toString()?.trim().orEmpty()
+            // Refresh immediately before inspecting the current value. A stale
+            // AccessibilityNodeInfo must never be treated as verified.
+            val currentValue = runCatching {
+                candidate.node.refresh()
+                candidate.node.text?.toString()?.trim().orEmpty()
+            }.getOrDefault("")
             if (currentValue == field.value) {
                 used += index
                 filled++
+                verified++
                 results.put(result(field.label, "filled"))
                 return@forEach
             }
