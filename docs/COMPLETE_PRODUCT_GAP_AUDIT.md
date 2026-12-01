@@ -102,3 +102,11 @@ On 2026-12-01 the branch received:
 - The panel warns that a local AI model, offline voice and broad phone control are not yet present.
 
 This is a functional starter workspace, not completion of the Offline Agent requirements. The latest Android APK build must pass CI and be installed/tested on a real device before release claims.
+
+
+## Latest verified source update — 2026-12-01
+
+- `BharatAccessibilityService.kt` now filters password/PIN input nodes and Android 14+ nodes marked accessibility-sensitive before extracting Chrome page text. This is a targeted reuse of the privacy filtering pattern reviewed in the MIT-licensed Jarvis project.
+- This reduces accidental exposure of sensitive fields to the online agent; it is not a complete security audit and does not replace portal-specific data minimization.
+- CI was green for the preceding commit `d69277ac3620b222605163a13be0a185b1fd8245` (debug APK artifact uploaded). CI for the new privacy-filter change is running and is not yet marked green.
+- Still not integrated: Sherpa-ONNX runtime/model, offline voice, local LLM, general Android action planner, multilingual OCR, production portal adapters, Firebase authentication/history, and Worker authentication/rate limiting.
