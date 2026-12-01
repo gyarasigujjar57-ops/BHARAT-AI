@@ -110,3 +110,13 @@ This is a functional starter workspace, not completion of the Offline Agent requ
 - This reduces accidental exposure of sensitive fields to the online agent; it is not a complete security audit and does not replace portal-specific data minimization.
 - CI was green for the preceding commit `d69277ac3620b222605163a13be0a185b1fd8245` (debug APK artifact uploaded). CI for the new privacy-filter change is running and is not yet marked green.
 - Still not integrated: Sherpa-ONNX runtime/model, offline voice, local LLM, general Android action planner, multilingual OCR, production portal adapters, Firebase authentication/history, and Worker authentication/rate limiting.
+
+
+## Form-filling reliability hardening — 2026-12-01
+
+- `BharatFormFillEngine.kt` now requires normalized exact label matches. The previous substring matching could select a field with a merely similar label; that permissive fallback has been removed.
+- A text field is reported as `filled` only if the accessibility action succeeds and a fresh read-back exactly matches the requested value.
+- A checkbox is reported as `filled` only if a fresh read-back confirms the requested checked state.
+- Failed read-back is reported as `verification_failed`; it is not counted as filled. No form submission is performed.
+- This still targets the Chrome accessibility tree only. Embedded WebView form filling, dropdowns, date pickers, file uploads, portal-specific validation and full end-to-end official-site tests remain incomplete.
+- CI for commit `afd328920402510f633da0816dce507edf57a8c6` is running; do not treat this commit as build-verified until the check finishes successfully.
