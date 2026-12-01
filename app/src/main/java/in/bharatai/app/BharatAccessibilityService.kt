@@ -56,11 +56,11 @@ class BharatAccessibilityService : AccessibilityService() {
                 .take(MAX_CAPTURE_CHARS)
             lastForegroundPackage = packageName
             lastPageText = text
-            updateAssistOverlay("Chrome पेज पढ़ा गया · 0 अक्षर। BHARAT AI में सवाल भेजकर निर्देश लें।")
+            updateAssistOverlay("Chrome पेज पढ़ा गया। BHARAT AI में सवाल भेजकर निर्देश लें।")
             val queuedFields = pendingFillJson
             if (queuedFields.isNotBlank()) {
-                updateAssistOverlay("जाँची हुई जानकारी के लिए मिलते-जुलते फॉर्म फ़ील्ड खोजे जा रहे हैं…")
-                processQueuedFill(root, queuedFields)
+                updateAssistOverlay("फॉर्म पेज की पुष्टि की जा रही है…")
+                processQueuedFill(root, queuedFields, text)
             }
         } finally {
             root.recycle()
@@ -74,53 +74,92 @@ class BharatAccessibilityService : AccessibilityService() {
         if (captureEnabled && lastForegroundPackage == CHROME_PACKAGE) lastPageText else ""
 
     @Synchronized
-    private fun processQueuedFill(root: AccessibilityNodeInfo, queuedFields: String) {
+    private fun processQueuedFill(
+        root: AccessibilityNodeInfo,
+        queuedFields: String,
+        currentPageText: String
+    ) {
+        // A reviewed fill is tied to the exact page snapshot that was shown to the agent.
+        // If the page changed after review, stop rather than risk filling a different form.
+        if (pendingExpectedPageFingerprint.isBlank() ||
+            snapshotFingerprint(currentPageText) != pendingExpectedPageFingerprint
+        ) {
+            lastFillResult = JSONObject()
+                .put("ok", false)
+                .put("complete", false)
+                .put("error", "page_changed_after_review")
+                .put("filled", 0)
+                .put("verified", 0)
+                .put("requested", runCatching { JSONArray(pendingOriginalFields).length() }.getOrDefault(0))
+                .put("submit_performed", false)
+                .toString()
+            clearPendingFill()
+            updateAssistOverlay("फॉर्म पेज बदल गया। सुरक्षा के लिए भरना रोक दिया गया; BHARAT AI में लौटकर पेज दोबारा पढ़ें।")
+            return
+        }
+
         val result = runCatching {
             BharatFormFillEngine.fill(root, queuedFields)
         }.getOrElse {
             JSONObject().put("ok", false).put("error", "fill_failed").toString()
         }
-        val parsed = runCatching { JSONObject(result) }.getOrNull() ?: return
+        val parsed = runCatching { JSONObject(result) }.getOrNull()
+        if (parsed == null) {
+            lastFillResult = JSONObject().put("ok", false).put("complete", false)
+                .put("error", "invalid_fill_result").put("submit_performed", false).toString()
+            clearPendingFill()
+            return
+        }
+
         val resultItems = parsed.optJSONArray("results") ?: JSONArray()
+        val finalResults = JSONArray()
+        var filledCount = 0
+        var verifiedCount = 0
+        var allVerified = resultItems.length() > 0
         for (i in 0 until resultItems.length()) {
             val item = resultItems.optJSONObject(i) ?: continue
             val label = item.optString("label")
             val status = item.optString("status")
-            if (label.isNotBlank()) cumulativeFillResults[label] = status
-        }
-        pendingFillAttempts++
-        val original = runCatching { JSONArray(pendingOriginalFields) }.getOrNull() ?: JSONArray()
-        val remaining = JSONArray()
-        for (i in 0 until original.length()) {
-            val field = original.optJSONObject(i) ?: continue
-            val label = field.optString("label")
-            if (cumulativeFillResults[label] == "not_found") remaining.put(field)
-        }
-        if (remaining.length() > 0 && pendingFillAttempts < MAX_FILL_RETRIES) {
-            pendingFillJson = remaining.toString()
-            return
-        }
-        val finalResults = JSONArray()
-        var filledCount = 0
-        for (i in 0 until original.length()) {
-            val field = original.optJSONObject(i) ?: continue
-            val label = field.optString("label")
-            val status = cumulativeFillResults[label] ?: "not_found"
-            if (status == "filled") filledCount++
+            if (status == "filled") {
+                filledCount++
+                // "filled" is emitted by the engine only after a fresh read-back.
+                verifiedCount++
+            } else {
+                allVerified = false
+            }
             finalResults.put(JSONObject().put("label", label).put("status", status))
         }
         lastFillResult = JSONObject()
             .put("ok", true)
+            .put("complete", allVerified && filledCount == resultItems.length())
             .put("filled", filledCount)
-            .put("requested", original.length())
+            .put("verified", verifiedCount)
+            .put("requested", resultItems.length())
             .put("results", finalResults)
             .put("submit_performed", false)
             .toString()
+        clearPendingFill()
+        updateAssistOverlay(
+            if (allVerified && filledCount == resultItems.length())
+                "दिखाए गए सभी फ़ील्ड पढ़कर सत्यापित हुए। Submit नहीं किया गया।"
+            else "कुछ फ़ील्ड सत्यापित नहीं हुए। BHARAT AI में परिणाम देखें; Submit नहीं किया गया।"
+        )
+    }
+
+    @Synchronized
+    private fun clearPendingFill() {
         pendingFillJson = ""
         pendingOriginalFields = ""
+        pendingExpectedPageFingerprint = ""
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
-        updateAssistOverlay("फॉर्म फ़ील्ड की जाँच पूरी। BHARAT AI में लौटकर परिणाम देखें।")
+    }
+
+    private fun snapshotFingerprint(value: String): String {
+        val normalized = value.replace(Regex("\\s+"), " ").trim()
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(normalized.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 
     /** Queue a reviewed fill; execution waits until the user returns to Chrome. */
@@ -135,8 +174,12 @@ class BharatAccessibilityService : AccessibilityService() {
         if (parsed.length() == 0 || parsed.length() > 40) {
             return """{"ok":false,"error":"invalid_fields"}"""
         }
+        if (lastPageText.isBlank() || lastForegroundPackage != CHROME_PACKAGE) {
+            return """{"ok":false,"error":"read_current_chrome_page_first"}"""
+        }
         pendingFillJson = fieldsJson
         pendingOriginalFields = fieldsJson
+        pendingExpectedPageFingerprint = snapshotFingerprint(lastPageText)
         pendingFillAttempts = 0
         cumulativeFillResults.clear()
         lastFillResult = ""
@@ -155,10 +198,7 @@ class BharatAccessibilityService : AccessibilityService() {
         lastPageText = ""
         lastForegroundPackage = ""
         lastCaptureAt = 0L
-        pendingFillJson = ""
-        pendingOriginalFields = ""
-        pendingFillAttempts = 0
-        cumulativeFillResults.clear()
+        clearPendingFill()
         lastFillResult = ""
         Handler(Looper.getMainLooper()).post { removeAssistOverlay() }
     }
