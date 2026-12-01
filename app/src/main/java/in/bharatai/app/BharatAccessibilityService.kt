@@ -380,6 +380,7 @@ class BharatAccessibilityService : AccessibilityService() {
         @Volatile private var pendingFillJson = ""
         @Volatile private var pendingOriginalFields = ""
         @Volatile private var pendingFillAttempts = 0
+        @Volatile private var pendingExpectedPageFingerprint = ""
         private const val MAX_FILL_RETRIES = 5
         private val cumulativeFillResults = java.util.concurrent.ConcurrentHashMap<String, String>()
         @Volatile private var lastFillResult = ""
