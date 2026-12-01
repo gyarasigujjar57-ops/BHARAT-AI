@@ -37,6 +37,7 @@ internal object BharatFormFillEngine {
         val used = mutableSetOf<Int>()
         val results = JSONArray()
         var filled = 0
+        var verified = 0
 
         requested.forEach { field ->
             if (isSensitiveGate(field.label)) {
@@ -47,9 +48,7 @@ internal object BharatFormFillEngine {
             val matches = candidates.withIndex().filter { (index, candidate) ->
                 index !in used && candidate.labels.any { label ->
                     val normalized = normalize(label)
-                    normalized == wanted ||
-                        (normalized.length >= 5 && wanted.length >= 5 &&
-                            (normalized.contains(wanted) || wanted.contains(normalized)))
+                    normalized == wanted
                 }
             }
             if (matches.size != 1) {
@@ -82,23 +81,33 @@ internal object BharatFormFillEngine {
                     else candidate.node.performAction(AccessibilityNodeInfo.ACTION_CLICK) &&
                         candidate.node.isChecked == desired
                 }.getOrDefault(false)
-                if (success) {
+                val readBackMatches = runCatching {
+                    candidate.node.refresh()
+                    candidate.node.isChecked == desired
+                }.getOrDefault(false)
+                if (success && readBackMatches) {
                     used += index
                     filled++
+                    verified++
                     results.put(result(field.label, "filled"))
-                } else results.put(result(field.label, "failed"))
+                } else results.put(result(field.label, "verification_failed"))
                 return@forEach
             }
             val success = runCatching {
                 candidate.node.refresh()
                 candidate.node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
             }.getOrDefault(false)
-            if (success) {
+            val readBackMatches = if (success) runCatching {
+                candidate.node.refresh()
+                candidate.node.text?.toString()?.trim() == field.value
+            }.getOrDefault(false) else false
+            if (success && readBackMatches) {
                 used += index
                 filled++
+                verified++
                 results.put(result(field.label, "filled"))
             } else {
-                results.put(result(field.label, "failed"))
+                results.put(result(field.label, "verification_failed"))
             }
         }
 
@@ -106,6 +115,7 @@ internal object BharatFormFillEngine {
         return JSONObject()
             .put("ok", true)
             .put("filled", filled)
+            .put("verified", verified)
             .put("requested", requested.size)
             .put("results", results)
             .put("submit_performed", false)
