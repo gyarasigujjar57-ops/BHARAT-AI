@@ -79,6 +79,9 @@ class BharatAccessibilityService : AccessibilityService() {
         queuedFields: String,
         currentPageText: String
     ) {
+        // Consume the queue before touching fields so accessibility change events
+        // cannot execute the same reviewed request a second time.
+        pendingFillJson = ""
         // A reviewed fill is tied to the exact page snapshot that was shown to the agent.
         // If the page changed after review, stop rather than risk filling a different form.
         if (pendingExpectedPageFingerprint.isBlank() ||
